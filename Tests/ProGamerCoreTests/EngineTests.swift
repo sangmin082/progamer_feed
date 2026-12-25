@@ -1,0 +1,220 @@
+import XCTest
+@testable import ProGamerCore
+
+final class EngineTests: XCTestCase {
+    private func newGame(_ discipline: Discipline = .moba) -> GameState {
+        var state = GameState()
+        state.start(nickname: "테스터", discipline: discipline)
+        return state
+    }
+
+    func testStartTrimsNickname() {
+        var state = GameState()
+        state.start(nickname: "   ", discipline: .fps)
+        XCTAssertEqual(state.nickname, "신인")
+        XCTAssertTrue(state.started)
+        state.start(nickname: "아주아주아주아주긴닉네임입니다", discipline: .fps)
+        XCTAssertEqual(state.nickname.count, 12)
+    }
+
+    func testWeightsSumToOne() {
+        for discipline in Discipline.allCases {
+            XCTAssertEqual(discipline.weights.count, Stat.allCases.count)
+            XCTAssertEqual(discipline.weights.reduce(0, +), 1, accuracy: 1e-9)
+        }
+    }
+
+    func testStartingPowerIsSameForEveryDiscipline() {
+        for discipline in Discipline.allCases {
+            XCTAssertEqual(newGame(discipline).power, Balance.statBaseValue, accuracy: 1e-9)
+        }
+    }
+
+    func testUselessStatDoesNotAddPower() {
+        var state = newGame(.rts)
+        state.gold = 1e9
+        let before = state.power
+        state.buy(.stat(.teamwork), limit: 10)
+        XCTAssertEqual(state.power, before, accuracy: 1e-9)
+        state.buy(.stat(.strategy), limit: 10)
+        XCTAssertGreaterThan(state.power, before)
+    }
+
+    func testBuySpendsGoldAndStopsWhenBroke() {
+        var state = newGame()
+        state.gold = 25
+        let plan = state.purchase(of: .stat(.mechanics), limit: 100)
+        XCTAssertEqual(plan.count, 2) // 10 + 10.7
+        XCTAssertEqual(state.buy(.stat(.mechanics), limit: 100), 2)
+        XCTAssertEqual(state.level(.mechanics), 3)
+        XCTAssertEqual(state.gold, 25 - plan.cost, accuracy: 1e-9)
+        XCTAssertEqual(state.buy(.stat(.mechanics)), 0)
+    }
+
+    func testCostsGrowWithLevel() {
+        var state = newGame()
+        state.gold = 1e12
+        for upgrade in [Upgrade.stat(.focus), .gear(.focus), .stream, .sponsor] {
+            let before = state.cost(of: upgrade)
+            XCTAssertEqual(state.buy(upgrade), 1)
+            XCTAssertGreaterThan(state.cost(of: upgrade), before)
+        }
+    }
+
+    func testIncome() {
+        var state = newGame()
+        XCTAssertEqual(state.goldPerSecond, 0)
+        XCTAssertEqual(state.tap(), 1, accuracy: 1e-9)
+        state.gold = 1e6
+        state.buy(.stream, limit: 5)
+        XCTAssertGreaterThan(state.goldPerSecond, 0)
+        let before = state.gold
+        let earned = state.advance(seconds: 10)
+        XCTAssertEqual(earned, state.goldPerSecond * 10, accuracy: 1e-9)
+        XCTAssertEqual(state.gold, before + earned, accuracy: 1e-9)
+        XCTAssertGreaterThan(state.tapGold, 1)
+    }
+
+    func testOfflineIncomeIsCapped() {
+        var state = newGame()
+        state.gold = 1e6
+        state.buy(.stream, limit: 10)
+        XCTAssertEqual(state.collectOffline(now: 1_000), 0) // 첫 실행에는 기준 시각이 없다
+        let perSecond = state.goldPerSecond
+        XCTAssertEqual(state.collectOffline(now: 1_600), perSecond * 600, accuracy: 1e-6)
+        XCTAssertEqual(state.collectOffline(now: 1_600 + 100 * 3600), perSecond * Balance.offlineCapSeconds, accuracy: 1e-6)
+        // 시계가 뒤로 가도 손해나 이득이 없다
+        XCTAssertEqual(state.collectOffline(now: 5), 0)
+    }
+
+    func testWinChance() {
+        XCTAssertEqual(Balance.setWinChance(power: 10, opponent: 10), 0.5, accuracy: 1e-9)
+        XCTAssertGreaterThan(Balance.setWinChance(power: 20, opponent: 10), 0.85)
+        XCTAssertEqual(Balance.setWinChance(power: 1e9, opponent: 1), 0.98, accuracy: 1e-9)
+        XCTAssertEqual(Balance.matchWinChance(setChance: 0.5, setsToWin: 2), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(Balance.matchWinChance(setChance: 0.5, setsToWin: 3), 0.5, accuracy: 1e-9)
+        // 2선승: p^2 (3 - 2p)
+        XCTAssertEqual(Balance.matchWinChance(setChance: 0.7, setsToWin: 2), 0.49 * 1.6, accuracy: 1e-9)
+        XCTAssertGreaterThan(Balance.matchWinChance(setChance: 0.7, setsToWin: 3), Balance.matchWinChance(setChance: 0.7, setsToWin: 2))
+    }
+
+    func testMatchWinAdvancesAndPays() {
+        var state = newGame()
+        state.statLevels = Array(repeating: 200, count: 5) // 압도적인 전투력
+        var rng = SeededRNG(seed: 1)
+        var promotedAt: [Int] = []
+        for _ in 0..<400 where state.stage < 12 {
+            let stage = state.stage
+            let result = state.playMatch(using: &rng)
+            XCTAssertEqual(result.sets.count, result.lines.count)
+            if result.won {
+                XCTAssertEqual(state.stage, stage + 1)
+                XCTAssertGreaterThan(result.prize, 0)
+                if result.promoted { promotedAt.append(stage) }
+            }
+        }
+        XCTAssertEqual(state.stage, 12)
+        XCTAssertEqual(promotedAt, [5, 11])
+        XCTAssertEqual(state.tier, .trainee)
+        XCTAssertGreaterThan(state.salaryPerSecond, 0)
+        XCTAssertGreaterThan(state.fans, 0)
+        XCTAssertEqual(state.bestStage, 12)
+    }
+
+    func testMatchLossKeepsStage() {
+        var state = newGame()
+        state.stage = 40 // 상대가 안 되는 스테이지
+        var rng = SeededRNG(seed: 2)
+        let result = state.playMatch(using: &rng)
+        XCTAssertFalse(result.won)
+        XCTAssertEqual(state.stage, 40)
+        XCTAssertEqual(state.losses, 1)
+        XCTAssertEqual(result.sets, [false, false])
+        XCTAssertGreaterThan(result.prize, 0)
+    }
+
+    func testFinalIsBestOfFiveAndWorldsGivesTitle() {
+        var state = newGame()
+        state.statLevels = Array(repeating: 600, count: 5)
+        state.stage = 47 // 월드 챔피언십 결승
+        XCTAssertTrue(state.opponent.isFinal)
+        XCTAssertEqual(state.opponent.setsToWin, 3)
+        XCTAssertEqual(state.tier, .worlds)
+        XCTAssertEqual(state.worldsSeason, 1)
+        var rng = SeededRNG(seed: 3)
+        var result = state.playMatch(using: &rng)
+        while !result.won { result = state.playMatch(using: &rng) }
+        XCTAssertTrue(result.championship)
+        XCTAssertFalse(result.promoted)
+        XCTAssertEqual(state.titles, 1)
+        XCTAssertEqual(state.tier, .worlds)
+        XCTAssertEqual(state.worldsSeason, 2)
+    }
+
+    func testRetireKeepsLegacyAndRecords() {
+        var state = newGame()
+        XCTAssertFalse(state.canRetire)
+        state.retire(nickname: "x", discipline: .fps)
+        XCTAssertEqual(state.nickname, "테스터") // 조건이 안 되면 아무 일도 없다
+
+        state.stage = 24
+        state.bestStage = 24
+        state.wins = 30
+        state.gold = 5_000
+        state.statLevels = [50, 50, 50, 50, 50]
+        let gain = state.legacyGain
+        XCTAssertGreaterThan(gain, 0)
+        state.retire(nickname: "2세대", discipline: .fighting)
+        XCTAssertEqual(state.legacy, gain)
+        XCTAssertEqual(state.retirements, 1)
+        XCTAssertEqual(state.stage, 0)
+        XCTAssertEqual(state.gold, 0)
+        XCTAssertEqual(state.statLevels, [1, 1, 1, 1, 1])
+        XCTAssertEqual(state.wins, 30)
+        XCTAssertEqual(state.bestStage, 24)
+        XCTAssertEqual(state.discipline, .fighting)
+        XCTAssertGreaterThan(state.power, Balance.statBaseValue)
+        XCTAssertGreaterThan(state.tapGold, 1)
+    }
+
+    func testSaveRoundTripAndOldSaves() throws {
+        var state = newGame(.fps)
+        state.gold = 1234.5
+        state.stage = 9
+        state.gearLevels[2] = 3
+        let data = try JSONEncoder().encode(state)
+        XCTAssertEqual(try JSONDecoder().decode(GameState.self, from: data), state)
+
+        // 항목이 빠졌거나 배열 길이가 다른 옛 저장 데이터도 읽는다
+        let old = #"{"started":true,"nickname":"옛날","discipline":"rts","gold":50,"statLevels":[3,4]}"#
+        let loaded = try JSONDecoder().decode(GameState.self, from: Data(old.utf8))
+        XCTAssertEqual(loaded.nickname, "옛날")
+        XCTAssertEqual(loaded.statLevels, [3, 4, 1, 1, 1])
+        XCTAssertEqual(loaded.gearLevels, [0, 0, 0, 0, 0])
+        XCTAssertEqual(loaded.stage, 0)
+    }
+
+    func testOpponentsGetStronger() {
+        var previous = 0.0
+        for stage in 0..<60 where !Balance.isFinal(stage: stage) {
+            XCTAssertGreaterThan(Balance.opponentPower(stage: stage), previous)
+            previous = Balance.opponentPower(stage: stage)
+        }
+        XCTAssertEqual(GameState.opponentName(stage: 3, team: true), GameState.opponentName(stage: 3, team: true))
+        XCTAssertTrue(GameState.opponentName(stage: 3, team: true).hasPrefix("팀 "))
+    }
+
+    func testKoreanNumber() {
+        XCTAssertEqual(KoreanNumber.format(0), "0")
+        XCTAssertEqual(KoreanNumber.format(0.5), "0.5")
+        XCTAssertEqual(KoreanNumber.format(12), "12")
+        XCTAssertEqual(KoreanNumber.format(1234.7), "1,234")
+        XCTAssertEqual(KoreanNumber.format(9_999.9), "9,999")
+        XCTAssertEqual(KoreanNumber.format(10_000), "1.00만")
+        XCTAssertEqual(KoreanNumber.format(123_456), "12.34만")
+        XCTAssertEqual(KoreanNumber.format(99_999_999), "9999만")
+        XCTAssertEqual(KoreanNumber.format(100_000_000), "1.00억")
+        XCTAssertEqual(KoreanNumber.format(3.5e12), "3.50조")
+        XCTAssertEqual(KoreanNumber.format(1.234e19), "1234경")
+    }
+}
