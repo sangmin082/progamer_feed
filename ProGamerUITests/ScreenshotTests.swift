@@ -104,8 +104,10 @@ final class ScreenshotTests: XCTestCase {
         for discipline in ["moba", "rts", "fps", "fighting"] {
             launch(["-uiTestStage", "20", "-uiTestDiscipline", discipline])
             button("matchButton").tap()
-            usleep(2_300_000)
-            shot("40-match-\(discipline)")
+            usleep(700_000)
+            shot("40-match-\(discipline)-a")
+            usleep(600_000)
+            shot("40-match-\(discipline)-b")
             app.terminate()
         }
     }

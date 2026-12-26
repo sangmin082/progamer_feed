@@ -153,7 +153,7 @@ private struct PracticeScene: View {
                             .transition(.opacity)
                     }
                 }
-                .overlay(alignment: .top) { commentary }
+                .overlay(alignment: .bottom) { commentary }
                 .overlay(alignment: .bottomLeading) {
                     if model.playback == nil {
                     HStack(spacing: 5) {
@@ -242,7 +242,7 @@ private struct PracticeScene: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
                 .panel(fill: playback.line == nil ? Theme.cream : (playback.lineWon ? Theme.mint : Color(hex: 0xFFB3B8)), radius: 14, depth: 3)
-                .padding(.top, 10)
+                .padding(.bottom, 12)
                 .padding(.horizontal, 12)
                 .id(playback.revealed)
                 .transition(.scale(scale: 0.8).combined(with: .opacity))
