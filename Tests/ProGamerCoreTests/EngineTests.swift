@@ -105,6 +105,40 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(state.purchase(of: .autoTap, limit: 10).count, 0)
     }
 
+    func testBoostDoublesIncomeUntilItRunsOut() {
+        var state = newGame()
+        state.streamLevel = 10
+        let base = state.incomePerSecond
+        let baseTap = state.tapGold
+        XCTAssertGreaterThan(base, 0)
+
+        state.addBoost()
+        XCTAssertTrue(state.boostActive)
+        XCTAssertEqual(state.boostSeconds, Balance.boostSecondsPerAd)
+        XCTAssertEqual(state.incomePerSecond, base * 2, accuracy: 1e-9)
+        XCTAssertEqual(state.tapGold, baseTap * 2, accuracy: 1e-9)
+
+        // 부스트가 100초 남았을 때 300초가 흐르면 100초만 2배
+        state.boostSeconds = 100
+        XCTAssertEqual(state.advance(seconds: 300), base * 2 * 100 + base * 200, accuracy: 1e-6)
+        XCTAssertFalse(state.boostActive)
+        XCTAssertEqual(state.incomePerSecond, base, accuracy: 1e-9)
+
+        // 최대 시간까지만 쌓인다
+        for _ in 0..<10 { state.addBoost() }
+        XCTAssertEqual(state.boostSeconds, Balance.boostMaxSeconds)
+        XCTAssertFalse(state.canAddBoost)
+    }
+
+    func testGrantAddsGold() {
+        var state = newGame()
+        state.grant(gold: 500)
+        XCTAssertEqual(state.gold, 500)
+        XCTAssertEqual(state.totalGold, 500)
+        state.grant(gold: -10)
+        XCTAssertEqual(state.gold, 500)
+    }
+
     func testOfflineIncomeIsCapped() {
         var state = newGame()
         state.gold = 1e6

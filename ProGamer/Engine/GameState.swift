@@ -48,6 +48,8 @@ public struct GameState: Codable, Equatable, Sendable {
     public var sponsorLevel = 0
     public var tapLevel = 0
     public var autoTapLevel = 0
+    /// 광고 부스트가 남은 시간 (초)
+    public var boostSeconds = 0.0
     /// 지금 상대할 차례인 스테이지 (0부터)
     public var stage = 0
     /// 은퇴로 쌓은 명성
@@ -81,6 +83,7 @@ public struct GameState: Codable, Equatable, Sendable {
         sponsorLevel = value(.sponsorLevel, base.sponsorLevel)
         tapLevel = max(0, value(.tapLevel, base.tapLevel))
         autoTapLevel = min(max(0, value(.autoTapLevel, base.autoTapLevel)), Balance.autoTapMaxLevel)
+        boostSeconds = min(max(0, value(.boostSeconds, base.boostSeconds)), Balance.boostMaxSeconds)
         stage = max(0, value(.stage, base.stage))
         legacy = value(.legacy, base.legacy)
         retirements = value(.retirements, base.retirements)
@@ -170,10 +173,21 @@ public struct GameState: Codable, Equatable, Sendable {
 
     public var fanMultiplier: Double { 1 + 0.05 * log2(1 + fans / 10) }
 
+    public var boostActive: Bool { boostSeconds > 0 }
+
+    /// 부스트를 더 쌓을 수 있는가 (가득 차면 광고를 볼 이유가 없다)
+    public var canAddBoost: Bool { boostSeconds < Balance.boostMaxSeconds - 1 }
+
+    /// 광고 한 번만큼 부스트 시간을 늘린다.
+    public mutating func addBoost() {
+        boostSeconds = min(boostSeconds + Balance.boostSecondsPerAd, Balance.boostMaxSeconds)
+    }
+
     public var goldMultiplier: Double {
         (1 + Balance.sponsorBonusPerLevel * Double(sponsorLevel))
             * (1 + Balance.legacyGoldBonus * Double(legacy))
             * fanMultiplier
+            * (boostActive ? Balance.boostMultiplier : 1)
     }
 
     public var salaryPerSecond: Double {
@@ -217,9 +231,19 @@ public struct GameState: Codable, Equatable, Sendable {
     @discardableResult
     public mutating func advance(seconds: Double) -> Double {
         guard seconds > 0 else { return 0 }
-        let amount = incomePerSecond * seconds
+        // 부스트가 도중에 끝나면 남은 시간은 보통 수입으로 계산한다
+        let boosted = min(seconds, boostSeconds)
+        var amount = incomePerSecond * boosted
+        boostSeconds -= boosted
+        amount += incomePerSecond * (seconds - boosted)
         earn(amount)
         return amount
+    }
+
+    /// 보너스 골드를 그대로 더한다 (광고 보상 등).
+    public mutating func grant(gold amount: Double) {
+        guard amount > 0 else { return }
+        earn(amount)
     }
 
     /// 앱을 꺼 둔 동안의 수입 (최대 8시간). 더한 금액을 돌려준다.
@@ -367,6 +391,7 @@ public struct GameState: Codable, Equatable, Sendable {
         next.bestStage = bestStage
         next.totalGold = totalGold
         next.lastSeen = lastSeen
+        next.boostSeconds = boostSeconds
         next.start(nickname: nickname, discipline: discipline)
         self = next
     }

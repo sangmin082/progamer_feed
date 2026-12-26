@@ -41,6 +41,7 @@ struct MainView: View {
                 .padding(.bottom, 16)
             }
             .scrollIndicators(.hidden)
+            BannerSlot()
         }
         .padding(.horizontal, 12)
         .padding(.top, 6)
@@ -154,6 +155,18 @@ private struct PracticeScene: View {
                         Chip(text: "탭! +\(state.tapGold.short)", size: 12)
                     }
                     .padding(9)
+                }
+                .overlay(alignment: .topTrailing) {
+                    if state.boostActive, model.playback == nil {
+                        Text("골드 ×2  \(state.boostSeconds.clock)")
+                            .font(.display(13))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Theme.pink, in: Capsule())
+                            .overlay { Capsule().strokeBorder(Theme.ink, lineWidth: 2.5) }
+                            .padding(9)
+                    }
                 }
                 .overlay { popLayer }
                 .overlay { stampLayer }

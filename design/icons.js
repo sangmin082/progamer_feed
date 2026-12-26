@@ -62,6 +62,11 @@ const I = {
   auto: `${[0, 45, 90, 135].map(r => `<rect x="26" y="2" width="12" height="60" rx="4" fill="${C.violet}" transform="rotate(${r} 32 32)"/>`).join('')}
     <circle cx="32" cy="32" r="21" fill="${C.violet}"/><circle cx="32" cy="32" r="13" fill="${C.cream}" stroke-width="3"/>
     <path d="M28 25 L39 32 L28 39Z" fill="${C.pink}" stroke-width="3"/>`,
+  boost: `<path d="M32 4 L38 12 L48 9 L49 19 L59 22 L54 31 L60 40 L50 43 L49 53 L39 51 L32 60 L25 51 L15 53 L14 43 L4 40 L10 31 L5 22 L15 19 L16 9 L26 12Z" fill="${C.pink}"/>
+    <circle cx="32" cy="32" r="17" fill="${C.yellow}" stroke-width="3"/>
+    <text x="32" y="40" text-anchor="middle" font-family="BHS" font-size="20" fill="${C.ink}" stroke="none">×2</text>`,
+  ad: `<rect x="5" y="12" width="54" height="40" rx="9" fill="${C.cream}"/>
+    <path d="M26 22 L43 32 L26 42Z" fill="${C.pink}"/>`,
   // ── 탭
   tabTraining: `<rect x="2" y="22" width="10" height="20" rx="3" fill="${C.cyan}"/><rect x="52" y="22" width="10" height="20" rx="3" fill="${C.cyan}"/>
     <rect x="10" y="14" width="11" height="36" rx="4" fill="${C.cyan}"/><rect x="43" y="14" width="11" height="36" rx="4" fill="${C.cyan}"/>
