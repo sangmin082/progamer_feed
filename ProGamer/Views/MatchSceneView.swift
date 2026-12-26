@@ -391,7 +391,7 @@ private struct MatchPainter {
         }
         rect(0, 180, 390, 90, fill: floorLight)
         segment(0, 180, 390, 180, color: ink, width: 4)
-        segment(0, 214, 390, 214, color: floor.opacity(0.5), width: 3)
+        segment(0, 236, 390, 236, color: floor.opacity(0.5), width: 3)
 
         // 주고받는 여섯 번의 공격: 지는 쪽이 네 대, 이기는 쪽이 두 대 맞는다
         let hits: Int = 6
@@ -429,14 +429,14 @@ private struct MatchPainter {
         fighter(x: foeX, lift: knockout > 0 ? 0 : 3 - bounce, facing: -1, color: rival,
                 punch: max(foeLunge, 0), fallen: frame.won ? knockout : 0)
         if let onMe = sparkOnMe {
-            spark(onMe ? myX + 8 : foeX - 8, 112, r: 16, color: Theme.yellow)
+            spark(onMe ? myX + 8 : foeX - 8, 152, r: 16, color: Theme.yellow)
         }
 
         // 체력
         healthBar(x: 16, health: myHealth, color: mine, fromLeft: true)
         healthBar(x: 214, health: foeHealth, color: rival, fromLeft: false)
         if knockout > 0.3 {
-            label("K.O.", x: 195, y: 108, size: 46, color: Theme.yellow)
+            label("K.O.", x: 195, y: 100, size: 46, color: Theme.yellow)
         }
     }
 
@@ -452,7 +452,7 @@ private struct MatchPainter {
 
     private func fighter(x: Double, lift: Double, facing: Double, color: Color, punch: Double, fallen: Double) {
         var local = context
-        local.translateBy(x: x, y: 182 - lift)
+        local.translateBy(x: x, y: 222 - lift)
         local.rotate(by: .degrees(-facing * fallen * 82))
         let painter = MatchPainter(context: local, frame: frame, mine: mine, rival: rival)
         // 다리

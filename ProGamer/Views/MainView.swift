@@ -195,6 +195,8 @@ private struct PracticeScene: View {
         }
         .buttonStyle(ScenePress())
         .onChange(of: model.autoPulse) { _, _ in
+            // 경기 중계를 가리지 않도록 경기 중에는 자동 연습 숫자를 띄우지 않는다
+            guard model.playback == nil else { return }
             addPop(model.state.tapGold)
         }
         .accessibilityIdentifier("practiceButton")
@@ -359,7 +361,7 @@ private struct MatchPanel: View {
                         model.fastForward()
                     }
                 } label: {
-                    Text(model.playback == nil ? "도전!" : watching ? "빨리 감기 ▶▶" : "경기 중…")
+                    Text(model.playback == nil ? "도전!" : watching ? "빨리 감기 »" : "경기 중…")
                         .font(.display(21))
                         .frame(maxWidth: .infinity)
                         .frame(height: 46)
