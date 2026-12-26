@@ -279,7 +279,7 @@ private struct BoostRow: View {
                             .fixedSize()
                     }
                 }
-                Text(state.boostActive ? "연봉·방송·탭·상금 모두 2배 적용 중" : "광고 한 편에 \(minutes)분간 모든 골드 2배")
+                Text(state.boostActive ? "모든 골드 2배 · 전면 광고 없음" : "광고 한 편에 \(minutes)분간 모든 골드 2배")
                     .font(.label(13))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)

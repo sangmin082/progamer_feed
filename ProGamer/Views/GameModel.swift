@@ -72,6 +72,8 @@ final class GameModel {
     var mood: Mood = .idle
     /// 손이 움직일 때마다 1씩 오른다 (탭, 자동 연습, 경기 중 타자)
     var beat = 0
+    /// 경기가 끝날 때마다 1씩 오른다 (전면 광고 빈도 계산용 신호)
+    var matchesFinished = 0
     /// 자동 연습이 한 번 칠 때마다 1씩 오른다 (화면에 숫자를 띄우는 신호)
     var autoPulse = 0
 
@@ -274,6 +276,7 @@ final class GameModel {
         state.apply(result)
         playback = nil
         lastResult = result
+        matchesFinished += 1
         sinceMatch = 0
         mood = result.won ? .win : .lose
         moodUntil = Date().addingTimeInterval(2.2)

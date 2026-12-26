@@ -20,6 +20,7 @@ enum ShopTab: String, CaseIterable, Identifiable {
 
 struct MainView: View {
     @Environment(GameModel.self) private var model
+    @Environment(AdsManager.self) private var ads
     @State private var tab: ShopTab = .training
 
     var body: some View {
@@ -55,6 +56,16 @@ struct MainView: View {
             }
         }
         .animation(.snappy(duration: 0.2), value: model.announcement)
+        .onChange(of: model.matchesFinished) { _, _ in
+            ads.matchDidEnd()
+            Task {
+                // 승패 도장을 본 뒤에, 다른 것이 화면을 차지하고 있지 않을 때만
+                try? await Task.sleep(for: .milliseconds(1700))
+                guard model.playback == nil, model.announcement == nil,
+                      model.state.traitOffer.isEmpty, !model.state.boostActive else { return }
+                ads.maybeShowInterstitial()
+            }
+        }
         .animation(.snappy(duration: 0.2), value: model.state.traitOffer)
     }
 }
