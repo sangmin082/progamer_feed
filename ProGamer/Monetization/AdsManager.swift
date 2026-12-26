@@ -12,7 +12,8 @@ import GoogleMobileAds
 /// 광고 관리 (AdMob).
 /// - 보상형: 사용자가 직접 고를 때만 (골드 2배 부스트, 방치 보상 2배).
 /// - 배너: 메인 화면 맨 아래.
-/// 경기나 연습을 끊고 끼어드는 전면 광고는 쓰지 않는다.
+/// - 전면: 경기 결과가 나온 뒤에만, 여러 경기에 한 번. 경기·팝업·특성 선택 도중이나
+///   골드 2배 부스트가 켜져 있는 동안에는 띄우지 않는다.
 @Observable
 @MainActor
 final class AdsManager: NSObject {
@@ -27,9 +28,14 @@ final class AdsManager: NSObject {
     @ObservationIgnored private var rewardedCompletion: ((Bool) -> Void)?
     @ObservationIgnored private var rewardEarned = false
     @ObservationIgnored private var retryScheduled = false
+    @ObservationIgnored private var interstitialRetryScheduled = false
+    @ObservationIgnored private var matchesSinceLastAd = 0
+    /// 마지막으로 전체 화면 광고(전면·보상형)를 본 시각. 앱을 켠 직후에도 바로 띄우지 않는다.
+    @ObservationIgnored private var lastAdShownAt = Date()
 
     #if canImport(GoogleMobileAds)
     @ObservationIgnored private var rewarded: RewardedAd?
+    @ObservationIgnored private var interstitial: InterstitialAd?
     #endif
 
     override init() {
@@ -60,8 +66,35 @@ final class AdsManager: NSObject {
         MobileAds.shared.start(completionHandler: nil)
         isStarted = true
         loadRewarded()
+        loadInterstitial()
         #endif
     }
+
+    // MARK: 전면
+
+    /// 경기가 끝날 때마다 호출 (빈도 계산용)
+    func matchDidEnd() {
+        matchesSinceLastAd += 1
+    }
+
+    /// 경기 결과를 본 뒤 호출 — 빈도 조건을 만족하면 전면 광고를 띄운다.
+    func maybeShowInterstitial() {
+        guard !isTesting, isStarted else { return }
+        guard matchesSinceLastAd >= MonetizationConfig.matchesPerInterstitial else { return }
+        guard Date().timeIntervalSince(lastAdShownAt) >= MonetizationConfig.minSecondsBetweenAds else { return }
+        #if canImport(GoogleMobileAds)
+        guard let ad = interstitial, let viewController = Self.topViewController() else {
+            loadInterstitial()
+            return
+        }
+        matchesSinceLastAd = 0
+        lastAdShownAt = Date()
+        interstitial = nil
+        ad.present(from: viewController)
+        #endif
+    }
+
+    // MARK: 보상형
 
     /// 보상형 광고 표시 — 끝까지 봐서 보상을 얻으면 completion(true), 중간에 닫거나 실패하면 false
     func showRewarded(completion: @escaping (Bool) -> Void) {
@@ -79,6 +112,9 @@ final class AdsManager: NSObject {
         rewardedReady = false
         rewardedCompletion = completion
         rewardEarned = false
+        // 보상형을 본 직후에는 전면을 띄우지 않는다
+        lastAdShownAt = Date()
+        matchesSinceLastAd = 0
         ad.present(from: viewController) { [weak self] in
             Task { @MainActor in self?.rewardEarned = true }
         }
@@ -100,6 +136,28 @@ final class AdsManager: NSObject {
                 } else {
                     // 로드 실패(광고 재고 없음 등) — 잠시 후 재시도
                     self.scheduleRetry()
+                }
+            }
+        }
+    }
+
+    private func loadInterstitial() {
+        guard interstitial == nil else { return }
+        InterstitialAd.load(with: MonetizationConfig.interstitialAdUnitID, request: Request()) { [weak self] ad, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                if let ad {
+                    ad.fullScreenContentDelegate = self
+                    self.interstitial = ad
+                } else {
+                    guard !self.interstitialRetryScheduled else { return }
+                    self.interstitialRetryScheduled = true
+                    Task { [weak self] in
+                        try? await Task.sleep(for: .seconds(30))
+                        guard let self else { return }
+                        self.interstitialRetryScheduled = false
+                        self.loadInterstitial()
+                    }
                 }
             }
         }
@@ -140,11 +198,19 @@ final class AdsManager: NSObject {
 #if canImport(GoogleMobileAds)
 extension AdsManager: FullScreenContentDelegate {
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-        finishRewarded(earned: rewardEarned)
+        if ad is RewardedAd {
+            finishRewarded(earned: rewardEarned)
+        } else {
+            loadInterstitial() // 다음 광고 미리 로드
+        }
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        finishRewarded(earned: false)
+        if ad is RewardedAd {
+            finishRewarded(earned: false)
+        } else {
+            loadInterstitial()
+        }
     }
 }
 
