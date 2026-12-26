@@ -30,7 +30,7 @@ struct RootView: View {
             if model.state.started {
                 MainView()
             } else {
-                StartView(title: "프로게이머 키우기", subtitle: "동네 PC방에서 월드 챔피언까지", buttonTitle: "선수 생활 시작") { name, discipline in
+                StartView(title: "프로게이머 키우기", subtitle: "동네 PC방에서 월드 챔피언까지!", buttonTitle: "선수 생활 시작") { name, discipline in
                     model.start(nickname: name, discipline: discipline)
                 }
             }

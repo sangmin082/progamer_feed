@@ -6,6 +6,11 @@
 	<string>프로게이머 키우기</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ko</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>BlackHanSans-Regular.ttf</string>
+		<string>DoHyeon-Regular.ttf</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

@@ -7,6 +7,15 @@ enum ShopTab: String, CaseIterable, Identifiable {
     case career = "커리어"
 
     var id: String { rawValue }
+
+    var art: String {
+        switch self {
+        case .training: return "icTabTraining"
+        case .gear: return "icGearMouse"
+        case .income: return "icCoin"
+        case .career: return "icTrophy"
+        }
+    }
 }
 
 struct MainView: View {
@@ -15,246 +24,95 @@ struct MainView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            HeaderView()
-            ArenaView()
-            PracticeButton()
-            Picker("메뉴", selection: $tab) {
-                ForEach(ShopTab.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-
+            HUDView()
+            PracticeScene()
+            MatchPanel()
+            TabBar(tab: $tab)
             ScrollView {
-                switch tab {
-                case .training: TrainingList()
-                case .gear: GearList()
-                case .income: IncomeList()
-                case .career: CareerView()
+                Group {
+                    switch tab {
+                    case .training: TrainingList()
+                    case .gear: GearList()
+                    case .income: IncomeList()
+                    case .career: CareerView()
+                    }
                 }
+                .padding(.top, 2)
+                .padding(.bottom, 16)
             }
             .scrollIndicators(.hidden)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 12)
         .padding(.top, 6)
-        .alert(model.announcement?.title ?? "", isPresented: Binding(
-            get: { model.announcement != nil },
-            set: { if !$0 { model.announcement = nil } }
-        )) {
-            Button("좋아!") { model.announcement = nil }
-        } message: {
-            Text(model.announcement?.message ?? "")
+        .overlay {
+            if let news = model.announcement {
+                PopupView(news: news) { model.announcement = nil }
+                    .transition(.opacity)
+            }
         }
-        .alert("다녀오셨어요!", isPresented: Binding(
-            get: { model.offlineGold != nil },
-            set: { if !$0 { model.offlineGold = nil } }
-        )) {
-            Button("받기") { model.offlineGold = nil }
-        } message: {
-            Text("자리를 비운 동안 연봉과 방송 수입으로 \((model.offlineGold ?? 0).short) 골드를 벌었습니다.")
-        }
+        .animation(.snappy(duration: 0.2), value: model.announcement)
     }
 }
 
-// MARK: 선수 정보
+// MARK: 상단 재화
 
-private struct HeaderView: View {
+private struct HUDView: View {
     @Environment(GameModel.self) private var model
 
     var body: some View {
         let state = model.state
-        VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(state.nickname)
-                        .font(.title3.bold())
+        HStack(spacing: 8) {
+            HStack(spacing: 4) {
+                ArtIcon("icCoin", size: 28)
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: -1) {
+                    Text(state.gold.short)
+                        .font(.display(17))
                         .lineLimit(1)
-                    Text("\(state.tier.playerTitle) · \(state.discipline.name)")
-                        .font(.caption)
-                        .foregroundStyle(Theme.dim)
-                        .lineLimit(1)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Label(state.gold.short, systemImage: "wonsign.circle.fill")
-                        .font(.title3.bold().monospacedDigit())
-                        .foregroundStyle(Theme.gold)
+                        .minimumScaleFactor(0.6)
                         .accessibilityIdentifier("goldLabel")
                     Text("초당 +\(state.goldPerSecond.short)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(Theme.dim)
+                        .font(.label(11))
+                        .foregroundStyle(Theme.good)
+                        .lineLimit(1)
                 }
             }
-            HStack(spacing: 8) {
-                StatChip(symbol: "bolt.fill", title: "전투력", value: state.power.short, color: Theme.accent)
-                StatChip(symbol: "person.2.fill", title: "팬", value: state.fans.short, color: Theme.violet)
-                StatChip(symbol: "trophy.fill", title: "우승", value: "\(state.titles)", color: Theme.gold)
-            }
+            .padding(.leading, 5)
+            .padding(.trailing, 11)
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .panel(radius: 20, depth: 3)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("골드 \(state.gold.short), 초당 \(state.goldPerSecond.short)")
+
+            pill(art: "icFan", value: state.fans.short, name: "팬")
+            pill(art: "icPower", value: state.power.short, name: "전투력")
         }
-        .card()
+        .foregroundStyle(Theme.ink)
     }
-}
 
-private struct StatChip: View {
-    let symbol: String
-    let title: String
-    let value: String
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: symbol)
-                .font(.caption)
-                .foregroundStyle(color)
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(Theme.dim)
+    private func pill(art: String, value: String, name: String) -> some View {
+        HStack(spacing: 4) {
+            ArtIcon(art, size: 26)
             Spacer(minLength: 0)
             Text(value)
-                .font(.caption.bold().monospacedDigit())
+                .font(.display(17))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.leading, 6)
+        .padding(.trailing, 11)
         .frame(maxWidth: .infinity)
-        .background(Theme.cardRaised, in: RoundedRectangle(cornerRadius: 8))
+        .frame(height: 40)
+        .panel(radius: 20, depth: 3)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(name) \(value)")
     }
 }
 
-// MARK: 경기장
+// MARK: 선수 방 (탭하면 연습)
 
-private struct ArenaView: View {
-    @Environment(GameModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        let state = model.state
-        let foe = model.playback?.result.opponent ?? state.opponent
-        VStack(spacing: 8) {
-            HStack {
-                Text(leagueTitle(state))
-                    .font(.subheadline.bold())
-                Spacer()
-                HStack(spacing: 4) {
-                    ForEach(0..<Balance.stagesPerTier, id: \.self) { index in
-                        Circle()
-                            .fill(index < state.stageInTier ? Theme.win : index == state.stageInTier ? Theme.accent : Theme.cardRaised)
-                            .frame(width: 8, height: 8)
-                    }
-                }
-                .accessibilityLabel("\(Balance.stagesPerTier)경기 중 \(state.stageInTier + 1)번째")
-            }
-
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(foe.isFinal ? "결승 · \(foe.setsToWin)선승" : "\(foe.setsToWin)선승")
-                        .font(.caption2.bold())
-                        .foregroundStyle(foe.isFinal ? Theme.gold : Theme.dim)
-                    Text(foe.name)
-                        .font(.headline)
-                        .lineLimit(1)
-                    Text("전투력 \(foe.power.short)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(Theme.dim)
-                }
-                Spacer()
-                if let playback = model.playback {
-                    Text("\(playback.myScore) : \(playback.theirScore)")
-                        .font(.system(size: 30, weight: .heavy, design: .rounded).monospacedDigit())
-                        .contentTransition(.numericText())
-                } else {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("예상 승률")
-                            .font(.caption2)
-                            .foregroundStyle(Theme.dim)
-                        Text("\(Int((state.matchWinChance * 100).rounded()))%")
-                            .font(.title2.bold().monospacedDigit())
-                            .foregroundStyle(chanceColor(state.matchWinChance))
-                            .accessibilityIdentifier("winChance")
-                    }
-                }
-            }
-
-            log
-                .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-
-            HStack(spacing: 8) {
-                Button {
-                    model.startMatch()
-                } label: {
-                    Label(model.playback == nil ? "경기 시작" : "경기 중…", systemImage: "flag.checkered")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(model.playback == nil ? Theme.accent : Theme.cardRaised, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(model.playback == nil ? .black : Theme.dim)
-                }
-                .disabled(model.playback != nil)
-                .accessibilityIdentifier("matchButton")
-
-                Toggle(isOn: $model.autoMatch) {
-                    Text("자동")
-                        .font(.subheadline.bold())
-                }
-                .toggleStyle(.button)
-                .tint(Theme.violet)
-                .accessibilityIdentifier("autoToggle")
-                .accessibilityHint("승률이 40% 이상이면 알아서 경기를 치릅니다")
-            }
-        }
-        .card()
-        .animation(.snappy, value: model.playback)
-    }
-
-    @ViewBuilder private var log: some View {
-        if let playback = model.playback {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(playback.result.lines.prefix(playback.revealed).suffix(2)), id: \.self) { line in
-                    Text(line)
-                        .font(.caption)
-                        .foregroundStyle(line.contains(" 승 ") ? Theme.win : Theme.lose)
-                        .lineLimit(1)
-                }
-                if playback.revealed == 0 {
-                    Text("경기가 시작됐습니다…")
-                        .font(.caption)
-                        .foregroundStyle(Theme.dim)
-                }
-            }
-        } else if let result = model.lastResult {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(result.won ? "\(result.opponent.name) 상대로 승리!" : "\(result.opponent.name) 상대로 패배…")
-                    .font(.caption.bold())
-                    .foregroundStyle(result.won ? Theme.win : Theme.lose)
-                    .lineLimit(1)
-                Text("상금 +\(result.prize.short) · 팬 +\(result.fans.short)")
-                    .font(.caption)
-                    .foregroundStyle(Theme.dim)
-            }
-            .accessibilityIdentifier("matchResult")
-        } else {
-            Text(hint(model.state.matchWinChance))
-                .font(.caption)
-                .foregroundStyle(Theme.dim)
-        }
-    }
-
-    private func leagueTitle(_ state: GameState) -> String {
-        state.worldsSeason > 1 ? "\(state.tier.name) 시즌 \(state.worldsSeason)" : state.tier.name
-    }
-
-    private func chanceColor(_ chance: Double) -> Color {
-        chance >= 0.6 ? Theme.win : chance >= 0.35 ? Theme.gold : Theme.lose
-    }
-
-    private func hint(_ chance: Double) -> String {
-        chance >= 0.6 ? "충분히 이길 만한 상대입니다." : chance >= 0.35 ? "해볼 만합니다. 훈련을 조금 더 하면 확실해져요." : "아직 벅찬 상대입니다. 훈련으로 전투력을 올리세요."
-    }
-}
-
-// MARK: 연습(탭)
-
-private struct PracticeButton: View {
+private struct PracticeScene: View {
     @Environment(GameModel.self) private var model
     @State private var pops: [Pop] = []
 
@@ -262,58 +120,108 @@ private struct PracticeButton: View {
         let id = UUID()
         let text: String
         let x: CGFloat
+        let y: CGFloat
     }
 
     var body: some View {
+        let state = model.state
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         Button {
-            let earned = model.tap()
-            Haptics.tap()
-            let pop = Pop(text: "+\(earned.short)", x: .random(in: -90...90))
-            pops.append(pop)
-            if pops.count > 12 { pops.removeFirst(pops.count - 12) }
-            Task {
-                try? await Task.sleep(for: .milliseconds(700))
-                pops.removeAll { $0.id == pop.id }
-            }
+            practice()
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "keyboard.fill")
-                    .font(.title2)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("연습하기")
-                        .font(.headline)
-                    Text("탭할 때마다 +\(model.state.tapGold.short) 골드")
-                        .font(.caption.monospacedDigit())
-                        .opacity(0.75)
+            SceneView(background: state.tier.backgroundArt, mood: model.mood, beat: model.beat)
+                .overlay(alignment: .top) { commentary }
+                .overlay(alignment: .bottomLeading) {
+                    HStack(spacing: 5) {
+                        Text(state.nickname)
+                            .font(.display(14))
+                            .foregroundStyle(Theme.yellow)
+                        Text(state.tier.playerTitle)
+                            .font(.label(12))
+                            .foregroundStyle(.white)
+                    }
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Theme.ink, in: Capsule())
+                    .padding(9)
                 }
-                Spacer()
-                Image(systemName: "hand.tap.fill")
-                    .font(.title2)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .foregroundStyle(.black)
-            .background(Theme.heroGradient, in: RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonStyle(PressScale())
-        .overlay {
-            ZStack {
-                ForEach(pops) { pop in
-                    PopText(text: pop.text)
-                        .offset(x: pop.x)
+                .overlay(alignment: .bottomTrailing) {
+                    Chip(text: "탭! +\(state.tapGold.short)", size: 12)
+                        .padding(9)
                 }
-            }
-            .allowsHitTesting(false)
+                .overlay { popLayer }
+                .overlay { stampLayer }
+                .clipShape(shape)
+                .overlay { shape.strokeBorder(Theme.ink, lineWidth: 4) }
+                .background { shape.fill(Theme.ink).offset(y: 5) }
+                .padding(.bottom, 5)
+                .contentShape(shape)
+                .animation(.snappy(duration: 0.25), value: model.playback)
+                .animation(.spring(duration: 0.35, bounce: 0.45), value: model.stamp)
         }
+        .buttonStyle(ScenePress())
         .accessibilityIdentifier("practiceButton")
+        .accessibilityLabel("연습하기, 탭할 때마다 \(state.tapGold.short) 골드")
+    }
+
+    private func practice() {
+        let earned = model.tap()
+        Haptics.tap()
+        let pop = Pop(text: "+\(earned.short)", x: .random(in: -120...120), y: .random(in: -50...10))
+        pops.append(pop)
+        if pops.count > 14 { pops.removeFirst(pops.count - 14) }
+        Task {
+            try? await Task.sleep(for: .milliseconds(750))
+            pops.removeAll { $0.id == pop.id }
+        }
+    }
+
+    /// 경기 중 중계 말풍선
+    @ViewBuilder private var commentary: some View {
+        if let playback = model.playback {
+            Text(playback.line ?? "경기 시작! 집중…")
+                .font(.label(14))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .panel(fill: playback.line == nil ? Theme.cream : (playback.lineWon ? Theme.mint : Color(hex: 0xFFB3B8)), radius: 14, depth: 3)
+                .padding(.top, 10)
+                .padding(.horizontal, 12)
+                .id(playback.revealed)
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+        }
+    }
+
+    private var popLayer: some View {
+        ZStack {
+            ForEach(pops) { pop in
+                PopText(text: pop.text)
+                    .offset(x: pop.x, y: pop.y)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private var stampLayer: some View {
+        if let stamp = model.stamp {
+            InkText(stamp.won ? "승리!" : "패배…", font: .display(64), color: stamp.won ? Theme.yellow : Theme.faint, width: 4)
+                .rotationEffect(.degrees(-8))
+                .transition(.scale(scale: 2.2).combined(with: .opacity))
+                .id(stamp.id)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 
-private struct PressScale: ButtonStyle {
+private struct ScenePress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.snappy(duration: 0.12), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.snappy(duration: 0.1), value: configuration.isPressed)
     }
 }
 
@@ -323,15 +231,196 @@ private struct PopText: View {
     @State private var risen = false
 
     var body: some View {
-        Text(text)
-            .font(.subheadline.bold().monospacedDigit())
-            .foregroundStyle(Theme.gold)
-            .shadow(color: .black.opacity(0.6), radius: 2)
-            .offset(y: risen ? -46 : -8)
+        InkText(text, font: .display(24), color: Theme.yellow, width: 2.5)
+            .scaleEffect(risen ? 1 : 0.6)
+            .offset(y: risen ? -54 : 0)
             .opacity(risen ? 0 : 1)
             .onAppear {
-                withAnimation(.easeOut(duration: 0.65)) { risen = true }
+                withAnimation(.easeOut(duration: 0.7)) { risen = true }
             }
             .accessibilityHidden(true)
+    }
+}
+
+// MARK: 경기 판
+
+private struct MatchPanel: View {
+    @Environment(GameModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        let state = model.state
+        let foe = model.playback?.result.opponent ?? state.opponent
+        VStack(spacing: 9) {
+            HStack(spacing: 10) {
+                CrestView(color: foe.crestColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(leagueTitle(state))
+                            .font(.label(12))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(1)
+                        HStack(spacing: 3) {
+                            ForEach(0..<Balance.stagesPerTier, id: \.self) { index in
+                                Circle()
+                                    .fill(index < state.stageInTier ? Theme.mint : index == state.stageInTier ? Theme.yellow : .white)
+                                    .overlay { Circle().strokeBorder(Theme.ink, lineWidth: 2) }
+                                    .frame(width: 10, height: 10)
+                            }
+                        }
+                        .accessibilityLabel("\(Balance.stagesPerTier)경기 중 \(state.stageInTier + 1)번째")
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(foe.name)
+                            .font(.display(19))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        if foe.isFinal {
+                            Text("결승")
+                                .font(.label(11))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Theme.red, in: Capsule())
+                        }
+                    }
+                    Text("전투력 \(foe.power.short) · \(foe.setsToWin)선승")
+                        .font(.label(12))
+                        .foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+                if let playback = model.playback {
+                    Text("\(playback.myScore) : \(playback.theirScore)")
+                        .font(.display(30))
+                        .contentTransition(.numericText())
+                } else {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("예상 승률")
+                            .font(.label(11))
+                            .foregroundStyle(Theme.muted)
+                        Text("\(Int((state.matchWinChance * 100).rounded()))%")
+                            .font(.display(26))
+                            .foregroundStyle(chanceColor(state.matchWinChance))
+                            .accessibilityIdentifier("winChance")
+                    }
+                }
+            }
+
+            footnote
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 8) {
+                Button {
+                    model.startMatch()
+                } label: {
+                    Text(model.playback == nil ? "도전!" : "경기 중…")
+                        .font(.display(21))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
+                }
+                .buttonStyle(ChunkyButtonStyle(fill: Theme.yellow, radius: 16, line: 4))
+                .disabled(model.playback != nil)
+                .accessibilityIdentifier("matchButton")
+
+                Button {
+                    model.autoMatch.toggle()
+                    Haptics.tap()
+                } label: {
+                    HStack(spacing: 5) {
+                        Circle()
+                            .fill(model.autoMatch ? Theme.good : Color(hex: 0xC9C2E8))
+                            .overlay { Circle().strokeBorder(Theme.ink, lineWidth: 2) }
+                            .frame(width: 13, height: 13)
+                        Text("자동")
+                            .font(.display(15))
+                    }
+                    .frame(width: 80, height: 46)
+                }
+                .buttonStyle(ChunkyButtonStyle(fill: model.autoMatch ? Theme.mint : .white, radius: 16, line: 4))
+                .accessibilityIdentifier("autoToggle")
+                .accessibilityLabel("자동 경기")
+                .accessibilityValue(model.autoMatch ? "켜짐" : "꺼짐")
+                .accessibilityHint("승률이 40% 이상이면 알아서 경기를 치릅니다")
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 12)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .panel(radius: 20, line: 4, depth: 5)
+        .animation(.snappy, value: model.playback)
+    }
+
+    /// 판 가운데 한 줄: 직전 결과 또는 조언
+    @ViewBuilder private var footnote: some View {
+        if model.playback != nil {
+            Text("세트를 따낼 때마다 점수가 오릅니다.")
+                .font(.label(13))
+                .foregroundStyle(Theme.muted)
+        } else if let result = model.lastResult {
+            HStack(spacing: 4) {
+                Text(result.won ? "승리!" : "패배…")
+                    .foregroundStyle(result.won ? Theme.good : Theme.bad)
+                ArtIcon("icCoin", size: 14)
+                Text("+\(result.prize.short)")
+                ArtIcon("icFan", size: 14)
+                Text("+\(result.fans.short)")
+            }
+            .font(.label(13))
+            .lineLimit(1)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("matchResult")
+        } else {
+            Text(hint(model.state.matchWinChance))
+                .font(.label(13))
+                .foregroundStyle(Theme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+    }
+
+    private func leagueTitle(_ state: GameState) -> String {
+        state.worldsSeason > 1 ? "\(state.tier.name) 시즌 \(state.worldsSeason)" : state.tier.name
+    }
+
+    private func chanceColor(_ chance: Double) -> Color {
+        chance >= 0.6 ? Theme.good : chance >= 0.35 ? Theme.orange : Theme.bad
+    }
+
+    private func hint(_ chance: Double) -> String {
+        chance >= 0.6 ? "충분히 이길 만한 상대예요." : chance >= 0.35 ? "해볼 만해요. 훈련을 조금 더 하면 확실합니다." : "아직 벅찬 상대예요. 훈련으로 전투력을 올리세요."
+    }
+}
+
+// MARK: 탭 바
+
+private struct TabBar: View {
+    @Binding var tab: ShopTab
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(ShopTab.allCases) { item in
+                Button {
+                    tab = item
+                } label: {
+                    HStack(spacing: 4) {
+                        ArtIcon(item.art, size: 24)
+                        Text(item.rawValue)
+                            .font(.label(15))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 44)
+                }
+                .buttonStyle(ChunkyButtonStyle(
+                    fill: item == tab ? Theme.pink : Theme.tabOff,
+                    text: item == tab ? .white : Theme.faint,
+                    depth: 3
+                ))
+                .accessibilityIdentifier("tab-\(item.rawValue)")
+                .accessibilityAddTraits(item == tab ? .isSelected : [])
+            }
+        }
     }
 }
