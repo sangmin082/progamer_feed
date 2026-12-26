@@ -6,6 +6,15 @@ struct MatchPlayback: Equatable {
     let result: MatchResult
     /// 지금까지 공개한 세트 수
     var revealed = 0
+    /// 진행 중인 세트가 시작된 시각 (중계 화면 재생 위치)
+    var setStartedAt = Date()
+    /// 길게 보여 주는 경기인가 (직접 누른 경기와 결승). 빨리 감기를 누르면 꺼진다.
+    var slow = false
+
+    /// 한 세트를 보여 주는 시간 (초)
+    var setDuration: Double { slow ? 3.4 : 0.85 }
+    /// 마지막 세트까지 다 보여 줬는가
+    var finished: Bool { revealed >= result.sets.count }
 
     var myScore: Int { result.sets.prefix(revealed).filter { $0 }.count }
     var theirScore: Int { result.sets.prefix(revealed).filter { !$0 }.count }
@@ -83,7 +92,8 @@ final class GameModel {
         let testing = defaults.bool(forKey: "uiTestFresh") || testStage != nil
         persistent = !testing
         if testing {
-            state = testStage.map { Self.sampleState(stage: $0) } ?? GameState()
+            let discipline = defaults.string(forKey: "uiTestDiscipline").flatMap(Discipline.init(rawValue:)) ?? .moba
+            state = testStage.map { Self.sampleState(stage: $0, discipline: discipline) } ?? GameState()
             autoMatch = false
         } else {
             if let data = defaults.data(forKey: Self.saveKey),
@@ -97,9 +107,9 @@ final class GameModel {
     }
 
     /// 스크린샷용: 해당 스테이지까지 키운 것처럼 보이는 상태
-    private static func sampleState(stage: Int) -> GameState {
+    private static func sampleState(stage: Int, discipline: Discipline) -> GameState {
         var state = GameState()
-        state.start(nickname: "불꽃상민", discipline: .moba)
+        state.start(nickname: "불꽃상민", discipline: discipline)
         state.stage = stage
         state.bestStage = stage
         state.wins = stage + stage / 3
@@ -230,22 +240,33 @@ final class GameModel {
         }
     }
 
-    func startMatch() {
+    /// 경기를 시작한다. 직접 누른 경기와 결승은 중계를 길게 보여 주고, 자동 경기는 짧게 넘긴다.
+    func startMatch(manual: Bool = false) {
         // 특성을 고르기 전에는 다음 경기를 시작하지 않는다
         guard playback == nil, state.started, state.traitOffer.isEmpty else { return }
         let result = state.simulateMatch(using: &rng)
         lastResult = nil
         stamp = nil
         mood = .focus
-        playback = MatchPlayback(result: result)
+        playback = MatchPlayback(result: result, slow: manual || result.opponent.isFinal)
         Task { [weak self] in
             for _ in result.sets {
-                try? await Task.sleep(for: .milliseconds(800))
+                let started = Date()
+                self?.playback?.setStartedAt = started
+                // 도중에 빨리 감기를 누르면 남은 시간이 줄어든다
+                while let duration = self?.playback?.setDuration, Date().timeIntervalSince(started) < duration {
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
                 self?.playback?.revealed += 1
             }
-            try? await Task.sleep(for: .milliseconds(600))
+            try? await Task.sleep(for: .milliseconds(700))
             self?.finishMatch(result)
         }
+    }
+
+    /// 길게 보여 주던 경기를 빠르게 넘긴다
+    func fastForward() {
+        playback?.slow = false
     }
 
     private func finishMatch(_ result: MatchResult) {

@@ -135,8 +135,16 @@ private struct PracticeScene: View {
             practice()
         } label: {
             SceneView(background: state.tier.backgroundArt, mood: model.mood, beat: model.beat)
+                .overlay {
+                    // 경기 중에는 방 대신 중계 화면
+                    if let playback = model.playback {
+                        MatchSceneView(discipline: state.discipline, playback: playback, rival: playback.result.opponent.crestColor)
+                            .transition(.opacity)
+                    }
+                }
                 .overlay(alignment: .top) { commentary }
                 .overlay(alignment: .bottomLeading) {
+                    if model.playback == nil {
                     HStack(spacing: 5) {
                         Text(state.nickname)
                             .font(.display(14))
@@ -150,8 +158,10 @@ private struct PracticeScene: View {
                     .padding(.vertical, 5)
                     .background(Theme.ink, in: Capsule())
                     .padding(9)
+                    }
                 }
                 .overlay(alignment: .bottomTrailing) {
+                    if model.playback == nil {
                     HStack(spacing: 5) {
                         if state.autoTapLevel > 0 {
                             Chip(text: "자동 \(state.autoTapsPerSecond.short)회/초", color: Theme.mint, size: 12)
@@ -159,6 +169,7 @@ private struct PracticeScene: View {
                         Chip(text: "탭! +\(state.tapGold.short)", size: 12)
                     }
                     .padding(9)
+                    }
                 }
                 .overlay(alignment: .topTrailing) {
                     if state.boostActive, model.playback == nil {
@@ -184,6 +195,8 @@ private struct PracticeScene: View {
         }
         .buttonStyle(ScenePress())
         .onChange(of: model.autoPulse) { _, _ in
+            // 경기 중계를 가리지 않도록 경기 중에는 자동 연습 숫자를 띄우지 않는다
+            guard model.playback == nil else { return }
             addPop(model.state.tapGold)
         }
         .accessibilityIdentifier("practiceButton")
@@ -340,16 +353,21 @@ private struct MatchPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 8) {
+                let watching = model.playback?.slow == true && model.playback?.finished == false
                 Button {
-                    model.startMatch()
+                    if model.playback == nil {
+                        model.startMatch(manual: true)
+                    } else {
+                        model.fastForward()
+                    }
                 } label: {
-                    Text(model.playback == nil ? "도전!" : "경기 중…")
+                    Text(model.playback == nil ? "도전!" : watching ? "빨리 감기 »" : "경기 중…")
                         .font(.display(21))
                         .frame(maxWidth: .infinity)
                         .frame(height: 46)
                 }
-                .buttonStyle(ChunkyButtonStyle(fill: Theme.yellow, radius: 16, line: 4))
-                .disabled(model.playback != nil)
+                .buttonStyle(ChunkyButtonStyle(fill: watching ? Theme.cyan : Theme.yellow, radius: 16, line: 4))
+                .disabled(model.playback != nil && !watching)
                 .accessibilityIdentifier("matchButton")
 
                 Button {
