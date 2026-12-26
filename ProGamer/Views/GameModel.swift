@@ -242,7 +242,7 @@ final class GameModel {
             announcement = Announcement(
                 art: "icTrophy",
                 title: "월드 챔피언!",
-                message: "\(state.nickname) 선수가 세계 정상에 올랐습니다.\n통산 \(state.titles)번째 우승! 다음 시즌 방어전이 기다립니다.",
+                message: "\(state.nickname) 선수가 세계 정상에 올랐습니다.\n통산 \(state.titles)번째 우승!\n다음 시즌 방어전이 기다립니다.",
                 button: "최고다!",
                 confetti: true
             )
@@ -250,7 +250,7 @@ final class GameModel {
             announcement = Announcement(
                 art: "icStar",
                 title: "\(state.tier.name) 진출!",
-                message: "\(tierBefore.name) 우승!\n이제 \(state.tier.playerTitle)입니다. 팀 연봉이 초당 \(state.salaryPerSecond.short) 골드로 올랐습니다.",
+                message: "\(tierBefore.name) 우승!\n이제 \(state.tier.playerTitle)입니다.\n팀 연봉 초당 +\(state.salaryPerSecond.short) 골드",
                 confetti: true
             )
         }

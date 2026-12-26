@@ -154,7 +154,8 @@ public enum KoreanNumber {
             let whole = Int(value)
             // 작은 수는 소수 한 자리까지 보여 준다 (초당 수입 0.5 등)
             if value < 100, value != Double(whole) {
-                return String(format: "%.1f", value)
+                let text = String(format: "%.1f", value)
+                return text.hasSuffix(".0") ? String(text.dropLast(2)) : text
             }
             return grouped(whole)
         }

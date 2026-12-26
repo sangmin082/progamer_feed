@@ -95,7 +95,7 @@ function bgArena() {
     ${crowd(128, 22, 10, '#241050')}${crowd(146, 19, 13, '#1B0B40', 6)}${crowd(170, 16, 17, '#12072E', -6)}
     <rect y="176" width="${W}" height="94" fill="#12072E"/>
     ${[[30, 118, C.pink], [72, 112, C.cyan], [118, 122, C.yellow], [278, 118, C.mint], [322, 110, C.pink], [366, 120, C.cyan], [20, 150, C.yellow], [360, 148, C.yellow], [96, 144, C.mint], [300, 142, C.cyan]].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="4" height="13" rx="2" fill="${c}"/>`).join('')}
-    ${[[60, 40, C.pink, 20], [100, 84, C.yellow, -30], [300, 96, C.cyan, 40], [350, 60, C.mint, -15], [24, 90, C.cyan, 60], [280, 100, C.yellow, 10]].map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="9" height="5" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join('')}`);
+    ${[[150, 44, C.pink, 20], [160, 104, C.yellow, -30], [300, 96, C.cyan, 40], [350, 60, C.mint, -15], [24, 90, C.cyan, 60], [280, 100, C.yellow, 10]].map(([x, y, c, r]) => `<rect x="${x}" y="${y}" width="9" height="5" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join('')}`);
 }
 
 // 책상 전경 (390×150, 위쪽은 투명). 책상 윗면은 y=92부터.
