@@ -59,8 +59,10 @@ final class GameModel {
     /// 승률이 충분하면 알아서 경기를 치른다
     var autoMatch: Bool
     var mood: Mood = .idle
-    /// 손이 움직일 때마다 1씩 오른다 (탭, 경기 중 타자)
+    /// 손이 움직일 때마다 1씩 오른다 (탭, 자동 연습, 경기 중 타자)
     var beat = 0
+    /// 자동 연습이 한 번 칠 때마다 1씩 오른다 (화면에 숫자를 띄우는 신호)
+    var autoPulse = 0
 
     @ObservationIgnored private let defaults: UserDefaults
     /// UI 테스트에서는 저장 데이터를 읽지도 쓰지도 않는다
@@ -71,6 +73,7 @@ final class GameModel {
     @ObservationIgnored private var sinceSave = 0.0
     @ObservationIgnored private var sinceMatch = 0.0
     @ObservationIgnored private var moodUntil = Date.distantPast
+    @ObservationIgnored private var autoCarry = 0.0
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -102,6 +105,8 @@ final class GameModel {
         state.legacy = stage / 10
         state.streamLevel = stage
         state.sponsorLevel = stage / 8
+        state.tapLevel = stage / 3
+        state.autoTapLevel = min(stage / 4, Balance.autoTapMaxLevel)
         state.gearLevels = Array(repeating: stage / 6, count: Stat.allCases.count)
         state.fans = Balance.fans(stage: stage) * 30
         // 다음 상대를 넉넉히 이길 만큼 훈련해 둔다
@@ -127,7 +132,7 @@ final class GameModel {
             announcement = Announcement(
                 art: "icCoin",
                 title: "다녀오셨어요!",
-                message: "자리를 비운 동안 연봉과 방송 수입으로\n\(earned.short) 골드를 벌었습니다.",
+                message: "자리를 비운 동안 연봉·방송·자동 연습으로\n\(earned.short) 골드를 벌었습니다.",
                 button: "받기"
             )
         }
@@ -156,10 +161,19 @@ final class GameModel {
         guard state.started else { return }
         state.advance(seconds: elapsed)
 
-        if playback != nil {
+        // 자동 연습: 수입은 advance가 이미 더했고, 여기서는 손과 숫자만 움직인다 (틱당 한 번까지)
+        autoCarry = min(autoCarry + state.autoTapsPerSecond * elapsed, 2)
+        var moved = false
+        if autoCarry >= 1 {
+            autoCarry -= 1
+            autoPulse += 1
+            moved = true
+        }
+        if playback != nil || moved {
             // 경기 중에는 손이 쉬지 않는다
             beat += 1
-        } else if mood != .idle, now >= moodUntil {
+        }
+        if playback == nil, mood != .idle, now >= moodUntil {
             mood = .idle
         }
 

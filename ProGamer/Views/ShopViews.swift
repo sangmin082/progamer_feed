@@ -63,6 +63,8 @@ private struct UpgradeRow: View {
         let plan = state.purchase(of: upgrade, limit: model.buyAmount.rawValue)
         let affordable = plan.count > 0
         let price = affordable ? plan.cost : state.cost(of: upgrade)
+        /// 최고 레벨이라 더 살 수 없음
+        let maxed = !price.isFinite
         HStack(spacing: 10) {
             IconTile(art: art, tint: tint)
                 .saturation(dimmed ? 0.2 : 1)
@@ -86,15 +88,20 @@ private struct UpgradeRow: View {
                 model.buy(upgrade)
             } label: {
                 VStack(spacing: 0) {
-                    Text(affordable && plan.count > 1 ? "+\(plan.count)" : "강화")
-                        .font(.label(12))
-                    HStack(spacing: 3) {
-                        ArtIcon("icCoin", size: 14)
-                            .saturation(affordable ? 1 : 0)
-                        Text(price.short)
-                            .font(.display(14))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
+                    if maxed {
+                        Text("최고 레벨")
+                            .font(.label(13))
+                    } else {
+                        Text(affordable && plan.count > 1 ? "+\(plan.count)" : "강화")
+                            .font(.label(12))
+                        HStack(spacing: 3) {
+                            ArtIcon("icCoin", size: 14)
+                                .saturation(affordable ? 1 : 0)
+                            Text(price.short)
+                                .font(.display(14))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
                     }
                 }
                 .padding(.horizontal, 4)
@@ -103,7 +110,7 @@ private struct UpgradeRow: View {
             .buttonStyle(ChunkyButtonStyle(fill: Theme.mint, radius: 13, depth: 3))
             .disabled(!affordable)
             .accessibilityIdentifier(identifier)
-            .accessibilityLabel("\(name) 강화, \(price.short) 골드")
+            .accessibilityLabel(maxed ? "\(name), 최고 레벨" : "\(name) 강화, \(price.short) 골드")
         }
         .foregroundStyle(Theme.ink)
         .padding(.leading, 8)
@@ -206,9 +213,27 @@ struct IncomeList: View {
             .accessibilityElement(children: .combine)
 
             UpgradeRow(
+                upgrade: .tap,
+                art: "icTap",
+                tint: Color(hex: 0xFFE9A8),
+                name: "연습 강도",
+                detail: "탭 수입 +\(Int((Balance.tapBonusPerLevel * Double(state.tapLevel) * 100).rounded()))% · 한 번에 \(state.tapGold.short)",
+                identifier: "buy-tap"
+            )
+            UpgradeRow(
+                upgrade: .autoTap,
+                art: "icAuto",
+                tint: Color(hex: 0xD6CCFF),
+                name: "자동 연습",
+                detail: state.autoTapLevel > 0
+                    ? "초당 \(state.autoTapsPerSecond.short)번 자동 탭 · 초당 +\(state.autoTapPerSecond.short)"
+                    : "손을 떼도 알아서 연습해요",
+                identifier: "buy-autotap"
+            )
+            UpgradeRow(
                 upgrade: .stream,
                 art: "icStream",
-                tint: Color(hex: 0xD6CCFF),
+                tint: Color(hex: 0xFFC9D6),
                 name: "개인 방송",
                 detail: "초당 +\(state.streamPerSecond.short) 골드",
                 identifier: "buy-stream"
@@ -216,7 +241,7 @@ struct IncomeList: View {
             UpgradeRow(
                 upgrade: .sponsor,
                 art: "icSponsor",
-                tint: Color(hex: 0xFFE9A8),
+                tint: Color(hex: 0xBEEBFF),
                 name: "스폰서 계약",
                 detail: "모든 수입 +\(Int((Balance.sponsorBonusPerLevel * Double(state.sponsorLevel) * 100).rounded()))%",
                 identifier: "buy-sponsor"

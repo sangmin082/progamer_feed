@@ -26,16 +26,21 @@ struct Bot {
         var copy = state
         copy.gold = .infinity
         copy.buy(upgrade)
-        return copy.goldPerSecond - state.goldPerSecond
+        return income(copy) - income(state)
+    }
+
+    /// 봇이 실제로 버는 초당 수입: 자동 수입 + 손으로 치는 탭
+    private func income(_ state: GameState) -> Double {
+        state.incomePerSecond + tapsPerSecond * state.tapGold
     }
 
     mutating func shop() {
         while true {
-            // 5분 안에 본전을 뽑는 수입 투자를 먼저 한다
-            let income = [Upgrade.stream, .sponsor]
+            // 2분 안에 본전을 뽑는 수입 투자를 먼저 한다
+            let income = [Upgrade.stream, .sponsor, .tap, .autoTap]
                 .map { ($0, state.cost(of: $0) / max(incomeGain($0), 1e-9)) }
                 .min { $0.1 < $1.1 }!
-            if income.1 < 300 {
+            if income.1 < 120 {
                 if state.buy(income.0) == 0 { return }
                 continue
             }
@@ -68,7 +73,8 @@ final class SimulationTests: XCTestCase {
             var bot = Bot(discipline: discipline)
             bot.run(seconds: 2 * 3600)
             let tier = bot.state.stage / Balance.stagesPerTier
-            print("[\(discipline.rawValue)] 2시간: stage \(bot.state.stage) 전투력 \(KoreanNumber.format(bot.state.power)) 초당 \(KoreanNumber.format(bot.state.goldPerSecond))")
+            let times = bot.reached.sorted { $0.key < $1.key }.map { "T\($0.key)=\(Int($0.value / 60))분" }.joined(separator: " ")
+            print("[\(discipline.rawValue)] 2시간: stage \(bot.state.stage) 초당 \(KoreanNumber.format(bot.state.incomePerSecond)) 탭Lv \(bot.state.tapLevel) 자동Lv \(bot.state.autoTapLevel) | \(times)")
             XCTAssertLessThan(bot.reached[1] ?? .infinity, 6 * 60, "\(discipline): 첫 승급이 6분 안에 와야 한다")
             XCTAssertGreaterThan(bot.reached[1] ?? 0, 45, "\(discipline): 첫 승급이 너무 빠르다")
             XCTAssertGreaterThanOrEqual(tier, 4, "\(discipline): 2시간이면 1부 리그에는 가야 한다")

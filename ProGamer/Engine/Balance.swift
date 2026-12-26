@@ -19,7 +19,7 @@ public enum Balance {
 
     // 상대
     public static let opponentBasePower = 13.0
-    public static let opponentGrowth = 1.17
+    public static let opponentGrowth = 1.18
     public static let finalPowerBonus = 1.25
     /// 세트 승률 곡선의 가파르기
     public static let winCurve = 3.0
@@ -39,7 +39,16 @@ public enum Balance {
     public static let sponsorBaseCost = 2_000.0
     public static let sponsorCostGrowth = 2.2
     /// 탭 한 번 = 초당 수입의 이 비율 + 1
-    public static let tapShare = 0.5
+    public static let tapShare = 0.25
+    /// 연습 강도: 레벨마다 탭 수입이 이만큼 는다
+    public static let tapBonusPerLevel = 0.12
+    public static let tapBaseCost = 60.0
+    public static let tapCostGrowth = 1.4
+    /// 자동 연습: 레벨마다 초당 자동 탭 횟수
+    public static let autoTapPerLevel = 0.4
+    public static let autoTapMaxLevel = 10
+    public static let autoTapBaseCost = 250.0
+    public static let autoTapCostGrowth = 2.0
 
     // 은퇴(환생)
     public static let retireMinStage = 12
@@ -69,6 +78,15 @@ public enum Balance {
 
     public static func sponsorCost(level: Int) -> Double {
         sponsorBaseCost * pow(sponsorCostGrowth, Double(level))
+    }
+
+    public static func tapCost(level: Int) -> Double {
+        tapBaseCost * pow(tapCostGrowth, Double(level))
+    }
+
+    /// 최고 레벨이면 무한대(더 살 수 없음)
+    public static func autoTapCost(level: Int) -> Double {
+        level >= autoTapMaxLevel ? .infinity : autoTapBaseCost * pow(autoTapCostGrowth, Double(level))
     }
 
     public static func streamIncome(level: Int) -> Double {
