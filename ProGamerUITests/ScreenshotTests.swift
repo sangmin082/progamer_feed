@@ -50,9 +50,11 @@ final class ScreenshotTests: XCTestCase {
         shot("04-after-training")
 
         button("matchButton").tap()
-        usleep(1_300_000)
+        usleep(1_700_000)
         shot("05-match-playing")
-        XCTAssertTrue(app.descendants(matching: .any)["matchResult"].waitForExistence(timeout: 12), "경기 결과가 나오지 않음")
+        // 빨리 감기
+        button("matchButton").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["matchResult"].waitForExistence(timeout: 14), "경기 결과가 나오지 않음")
         shot("06-match-result")
     }
 
@@ -83,6 +85,8 @@ final class ScreenshotTests: XCTestCase {
         let match = button("matchButton")
         for _ in 0..<6 {
             match.tap()
+            usleep(400_000)
+            match.tap() // 빨리 감기
             if app.buttons["popupButton"].waitForExistence(timeout: 9) { break }
         }
         XCTAssertTrue(app.buttons["popupButton"].exists, "승급 팝업이 뜨지 않음")
@@ -93,6 +97,17 @@ final class ScreenshotTests: XCTestCase {
         trait.tap()
         XCTAssertTrue(button("matchButton").isHittable)
         shot("21-team-room")
+    }
+
+    /// 종목별 경기 중계 화면
+    func test5_MatchScenes() {
+        for discipline in ["moba", "rts", "fps", "fighting"] {
+            launch(["-uiTestStage", "20", "-uiTestDiscipline", discipline])
+            button("matchButton").tap()
+            usleep(2_300_000)
+            shot("40-match-\(discipline)")
+            app.terminate()
+        }
     }
 
     /// 월드 챔피언십 무대
