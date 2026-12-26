@@ -54,7 +54,7 @@ swift test   # 엔진 테스트 — 맥 없이 리눅스에서도 실행됩니�
 - **전면**: 경기 결과가 나온 뒤에만, 6경기 이상 치르고 마지막 전체 화면 광고에서 3분 이상 지났을 때.
   경기·팝업·특성 선택 도중과 골드 2배 부스트가 켜져 있는 동안에는 띄우지 않는다.
 - 코드: `ProGamer/Monetization/`(`AdsManager.swift`, `MonetizationConfig.swift`), SDK는 Swift 패키지 `GoogleMobileAds`.
-- **지금은 Google 테스트 ID**라 "Test Ad"만 나오고 수익이 없다. AdMob 콘솔에 앱을 등록한 뒤
-  `MonetizationConfig.swift`의 광고 단위 ID 3개와 `ProGamer/Info.plist`의 `GADApplicationIdentifier`를 실제 값으로 바꾼다.
+- 광고 ID는 AdMob에 등록한 실제 값이다(`MonetizationConfig.swift`, 앱 ID는 `ProGamer/Info.plist`). 실제 광고를 직접 누르면
+  계정이 정지될 수 있으니 본인 기기는 AdMob 콘솔에서 테스트 기기로 등록한다.
 - 스토어에 낼 때는 App Store Connect의 **앱 개인정보 보호**에서 광고(기기 ID·광고 데이터) 항목을 직접 신고해야 한다.
 - UI 테스트(`-uiTestFresh`, `-uiTestStage`)에서는 광고 SDK와 추적 허용 팝업을 쓰지 않고 보상을 바로 준다.

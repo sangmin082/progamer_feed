@@ -13,9 +13,9 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<!-- AdMob 앱 ID. 지금은 Google 테스트 값 — 실제 앱 ID로 바꿀 것 (MonetizationConfig.swift 참고) -->
+	<!-- AdMob 앱 ID -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-1063542820867439~7826387537</string>
 	<!-- ATT(앱 추적 투명성) 권한 문구 -->
 	<key>NSUserTrackingUsageDescription</key>
 	<string>맞춤형 광고 제공을 위해 사용됩니다. 허용하지 않아도 게임은 똑같이 이용할 수 있습니다.</string>
