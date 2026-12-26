@@ -89,12 +89,50 @@ extension Tier {
 enum Mood: Equatable {
     case idle, focus, win, lose
 
+    /// 표정 층
     var art: String {
         switch self {
-        case .idle: return "charIdle"
-        case .focus: return "charFocus"
-        case .win: return "charWin"
-        case .lose: return "charLose"
+        case .idle: return "chFaceIdle"
+        case .focus: return "chFaceFocus"
+        case .win: return "chFaceWin"
+        case .lose: return "chFaceLose"
+        }
+    }
+}
+
+/// 캐릭터를 이루는 그림 층들
+struct CharacterLook: Equatable {
+    var chair = "chChairViolet"
+    var outfit = "chOutfitCyan"
+    var hand = "chHandCyan"
+    var hair = "chHairMBlack"
+    var headset = "chHeadsetYellow"
+    var accessory: String?
+}
+
+extension GameState {
+    var look: CharacterLook {
+        let accessory = equipped(.accessory).key
+        return CharacterLook(
+            chair: "chChair" + equipped(.chair).key,
+            outfit: "chOutfit" + equipped(.outfit).key,
+            hand: "chHand" + equipped(.outfit).key,
+            hair: "chHair" + (gender == .male ? "M" : "F") + equipped(.hair).key,
+            headset: "chHeadset" + equipped(.headset).key,
+            accessory: accessory == "None" ? nil : "chAcc" + accessory
+        )
+    }
+}
+
+extension Cosmetic {
+    /// 꾸미기 탭의 미리보기 그림
+    func thumbnail(for gender: Gender) -> String {
+        switch slot {
+        case .outfit: return "thOutfit" + key
+        case .hair: return "thHair" + (gender == .male ? "M" : "F") + key
+        case .headset: return "thHeadset" + key
+        case .chair: return "thChair" + key
+        case .accessory: return "thAcc" + key
         }
     }
 }

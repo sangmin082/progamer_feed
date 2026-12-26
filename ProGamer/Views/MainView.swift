@@ -4,6 +4,7 @@ enum ShopTab: String, CaseIterable, Identifiable {
     case training = "훈련"
     case gear = "장비"
     case income = "수입"
+    case style = "꾸미기"
     case career = "커리어"
 
     var id: String { rawValue }
@@ -13,6 +14,7 @@ enum ShopTab: String, CaseIterable, Identifiable {
         case .training: return "icTabTraining"
         case .gear: return "icGearMouse"
         case .income: return "icCoin"
+        case .style: return "icWardrobe"
         case .career: return "icTrophy"
         }
     }
@@ -35,6 +37,7 @@ struct MainView: View {
                     case .training: TrainingList()
                     case .gear: GearList()
                     case .income: IncomeList()
+                    case .style: WardrobeView()
                     case .career: CareerView()
                     }
                 }
@@ -145,7 +148,7 @@ private struct PracticeScene: View {
         Button {
             practice()
         } label: {
-            SceneView(background: state.tier.backgroundArt, mood: model.mood, beat: model.beat)
+            SceneView(background: state.tier.backgroundArt, mood: model.mood, look: state.look, beat: model.beat)
                 .overlay {
                     // 경기 중에는 방 대신 중계 화면
                     if let playback = model.playback {
@@ -457,15 +460,15 @@ private struct TabBar: View {
     @Binding var tab: ShopTab
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             ForEach(ShopTab.allCases) { item in
                 Button {
                     tab = item
                 } label: {
-                    HStack(spacing: 4) {
-                        ArtIcon(item.art, size: 24)
+                    HStack(spacing: 2) {
+                        ArtIcon(item.art, size: 19)
                         Text(item.rawValue)
-                            .font(.label(15))
+                            .font(.label(14))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }

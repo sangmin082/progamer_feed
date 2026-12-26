@@ -316,6 +316,20 @@ final class GameModel {
         save()
     }
 
+    /// 꾸미기 아이템을 착용한다 (없으면 골드로 산다)
+    func wear(_ item: Cosmetic) {
+        guard state.wear(item) else { return }
+        Haptics.tap()
+        save()
+    }
+
+    func setGender(_ gender: Gender) {
+        guard state.gender != gender else { return }
+        state.gender = gender
+        Haptics.tap()
+        save()
+    }
+
     /// 광고 보상: 일정 시간 모든 골드 수입 2배
     func addBoost() {
         state.addBoost()

@@ -360,4 +360,40 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(KoreanNumber.format(3.5e12), "3.50조")
         XCTAssertEqual(KoreanNumber.format(1.234e19), "1234경")
     }
+
+    func testCosmeticsBuyEquipAndSurviveRetirement() throws {
+        var state = GameState()
+        state.start(nickname: "테스트", discipline: .moba)
+        XCTAssertEqual(state.gender, .male)
+        XCTAssertEqual(state.equipped(.outfit).key, "Cyan")
+        let pink = try XCTUnwrap(Cosmetic.find("outfit-Pink"))
+        state.gold = pink.price - 1
+        XCTAssertFalse(state.wear(pink))
+        XCTAssertEqual(state.equipped(.outfit).key, "Cyan")
+        state.gold = pink.price + 10
+        XCTAssertTrue(state.wear(pink))
+        XCTAssertEqual(state.gold, 10)
+        XCTAssertEqual(state.equipped(.outfit), pink)
+        // 가진 것은 다시 돈이 들지 않는다
+        XCTAssertTrue(state.wear(Cosmetic.basic(.outfit)))
+        XCTAssertTrue(state.wear(pink))
+        XCTAssertEqual(state.gold, 10)
+        state.gender = .female
+
+        let data = try JSONEncoder().encode(state)
+        var loaded = try JSONDecoder().decode(GameState.self, from: data)
+        XCTAssertEqual(loaded, state)
+        loaded.stage = Balance.stagesPerTier * 3
+        XCTAssertTrue(loaded.canRetire)
+        loaded.retire(nickname: "다음", discipline: .rts)
+        XCTAssertEqual(loaded.gender, .female)
+        XCTAssertEqual(loaded.equipped(.outfit), pink)
+    }
+
+    func testCosmeticIdsAreUniqueAndEachSlotHasFreeDefault() {
+        XCTAssertEqual(Set(Cosmetic.all.map(\.id)).count, Cosmetic.all.count)
+        for slot in CosmeticSlot.allCases {
+            XCTAssertEqual(Cosmetic.basic(slot).price, 0)
+        }
+    }
 }
