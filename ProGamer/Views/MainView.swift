@@ -71,7 +71,7 @@ private struct HUDView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                         .accessibilityIdentifier("goldLabel")
-                    Text("초당 +\(state.goldPerSecond.short)")
+                    Text("초당 +\(state.incomePerSecond.short)")
                         .font(.label(11))
                         .foregroundStyle(Theme.good)
                         .lineLimit(1)
@@ -83,7 +83,7 @@ private struct HUDView: View {
             .frame(height: 40)
             .panel(radius: 20, depth: 3)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("골드 \(state.gold.short), 초당 \(state.goldPerSecond.short)")
+            .accessibilityLabel("골드 \(state.gold.short), 초당 \(state.incomePerSecond.short)")
 
             pill(art: "icFan", value: state.fans.short, name: "팬")
             pill(art: "icPower", value: state.power.short, name: "전투력")
@@ -147,8 +147,13 @@ private struct PracticeScene: View {
                     .padding(9)
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    Chip(text: "탭! +\(state.tapGold.short)", size: 12)
-                        .padding(9)
+                    HStack(spacing: 5) {
+                        if state.autoTapLevel > 0 {
+                            Chip(text: "자동 \(state.autoTapsPerSecond.short)회/초", color: Theme.mint, size: 12)
+                        }
+                        Chip(text: "탭! +\(state.tapGold.short)", size: 12)
+                    }
+                    .padding(9)
                 }
                 .overlay { popLayer }
                 .overlay { stampLayer }
@@ -161,6 +166,9 @@ private struct PracticeScene: View {
                 .animation(.spring(duration: 0.35, bounce: 0.45), value: model.stamp)
         }
         .buttonStyle(ScenePress())
+        .onChange(of: model.autoPulse) { _, _ in
+            addPop(model.state.tapGold)
+        }
         .accessibilityIdentifier("practiceButton")
         .accessibilityLabel("연습하기, 탭할 때마다 \(state.tapGold.short) 골드")
     }
@@ -168,7 +176,12 @@ private struct PracticeScene: View {
     private func practice() {
         let earned = model.tap()
         Haptics.tap()
-        let pop = Pop(text: "+\(earned.short)", x: .random(in: -120...120), y: .random(in: -50...10))
+        addPop(earned)
+    }
+
+    /// 번 골드를 장면 위에 띄운다
+    private func addPop(_ amount: Double) {
+        let pop = Pop(text: "+\(amount.short)", x: .random(in: -120...120), y: .random(in: -50...10))
         pops.append(pop)
         if pops.count > 14 { pops.removeFirst(pops.count - 14) }
         Task {

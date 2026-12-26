@@ -6,6 +6,10 @@ public enum Upgrade: Hashable, Sendable {
     case gear(Stat)
     case stream
     case sponsor
+    /// 연습 강도 (탭 수입)
+    case tap
+    /// 자동 연습 (자동 탭)
+    case autoTap
 }
 
 public struct Opponent: Equatable, Sendable {
@@ -42,6 +46,8 @@ public struct GameState: Codable, Equatable, Sendable {
     public var gearLevels = Array(repeating: 0, count: Stat.allCases.count)
     public var streamLevel = 0
     public var sponsorLevel = 0
+    public var tapLevel = 0
+    public var autoTapLevel = 0
     /// 지금 상대할 차례인 스테이지 (0부터)
     public var stage = 0
     /// 은퇴로 쌓은 명성
@@ -73,6 +79,8 @@ public struct GameState: Codable, Equatable, Sendable {
         gearLevels = Self.padded(value(.gearLevels, base.gearLevels), fill: 0)
         streamLevel = value(.streamLevel, base.streamLevel)
         sponsorLevel = value(.sponsorLevel, base.sponsorLevel)
+        tapLevel = max(0, value(.tapLevel, base.tapLevel))
+        autoTapLevel = min(max(0, value(.autoTapLevel, base.autoTapLevel)), Balance.autoTapMaxLevel)
         stage = max(0, value(.stage, base.stage))
         legacy = value(.legacy, base.legacy)
         retirements = value(.retirements, base.retirements)
@@ -176,11 +184,22 @@ public struct GameState: Codable, Equatable, Sendable {
         Balance.streamIncome(level: streamLevel) * goldMultiplier
     }
 
+    /// 가만히 있어도 들어오는 수입 (연봉 + 방송)
     public var goldPerSecond: Double { salaryPerSecond + streamPerSecond }
 
+    public var tapMultiplier: Double { 1 + Balance.tapBonusPerLevel * Double(tapLevel) }
+
     public var tapGold: Double {
-        (goldMultiplier + goldPerSecond * Balance.tapShare) * discipline.tapBonus
+        (goldMultiplier + goldPerSecond * Balance.tapShare) * discipline.tapBonus * tapMultiplier
     }
+
+    /// 초당 자동 탭 횟수
+    public var autoTapsPerSecond: Double { Balance.autoTapPerLevel * Double(autoTapLevel) }
+
+    public var autoTapPerSecond: Double { autoTapsPerSecond * tapGold }
+
+    /// 손을 대지 않아도 초당 들어오는 총수입 (연봉 + 방송 + 자동 연습)
+    public var incomePerSecond: Double { goldPerSecond + autoTapPerSecond }
 
     private mutating func earn(_ amount: Double) {
         gold += amount
@@ -198,7 +217,7 @@ public struct GameState: Codable, Equatable, Sendable {
     @discardableResult
     public mutating func advance(seconds: Double) -> Double {
         guard seconds > 0 else { return 0 }
-        let amount = goldPerSecond * seconds
+        let amount = incomePerSecond * seconds
         earn(amount)
         return amount
     }
@@ -219,6 +238,8 @@ public struct GameState: Codable, Equatable, Sendable {
         case .gear(let stat): return gearLevel(stat)
         case .stream: return streamLevel
         case .sponsor: return sponsorLevel
+        case .tap: return tapLevel
+        case .autoTap: return autoTapLevel
         }
     }
 
@@ -228,6 +249,8 @@ public struct GameState: Codable, Equatable, Sendable {
         case .gear(let stat): return Balance.gearCost(level: gearLevel(stat))
         case .stream: return Balance.streamCost(level: streamLevel)
         case .sponsor: return Balance.sponsorCost(level: sponsorLevel)
+        case .tap: return Balance.tapCost(level: tapLevel)
+        case .autoTap: return Balance.autoTapCost(level: autoTapLevel)
         }
     }
 
@@ -253,6 +276,8 @@ public struct GameState: Codable, Equatable, Sendable {
         case .gear(let stat): gearLevels[stat.rawValue] += 1
         case .stream: streamLevel += 1
         case .sponsor: sponsorLevel += 1
+        case .tap: tapLevel += 1
+        case .autoTap: autoTapLevel += 1
         }
     }
 

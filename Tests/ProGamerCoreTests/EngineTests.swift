@@ -54,7 +54,7 @@ final class EngineTests: XCTestCase {
     func testCostsGrowWithLevel() {
         var state = newGame()
         state.gold = 1e12
-        for upgrade in [Upgrade.stat(.focus), .gear(.focus), .stream, .sponsor] {
+        for upgrade in [Upgrade.stat(.focus), .gear(.focus), .stream, .sponsor, .tap, .autoTap] {
             let before = state.cost(of: upgrade)
             XCTAssertEqual(state.buy(upgrade), 1)
             XCTAssertGreaterThan(state.cost(of: upgrade), before)
@@ -73,6 +73,36 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(earned, state.goldPerSecond * 10, accuracy: 1e-9)
         XCTAssertEqual(state.gold, before + earned, accuracy: 1e-9)
         XCTAssertGreaterThan(state.tapGold, 1)
+    }
+
+    func testTapUpgradeRaisesTapGold() {
+        var state = newGame()
+        state.gold = 1e9
+        let before = state.tapGold
+        XCTAssertEqual(state.buy(.tap, limit: 5), 5)
+        XCTAssertEqual(state.tapGold, before * (1 + Balance.tapBonusPerLevel * 5), accuracy: 1e-9)
+        XCTAssertEqual(state.tap(), state.tapGold, accuracy: 1e-9)
+    }
+
+    func testAutoTapEarnsWithoutTapping() {
+        var state = newGame()
+        XCTAssertEqual(state.advance(seconds: 10), 0) // 처음에는 자동 수입이 없다
+        state.gold = 1e12
+        XCTAssertEqual(state.buy(.autoTap, limit: 4), 4)
+        XCTAssertEqual(state.autoTapsPerSecond, Balance.autoTapPerLevel * 4, accuracy: 1e-9)
+        XCTAssertEqual(state.advance(seconds: 10), state.autoTapsPerSecond * state.tapGold * 10, accuracy: 1e-9)
+        // 연습 강도를 올리면 자동 연습 수입도 같이 오른다
+        let before = state.incomePerSecond
+        state.buy(.tap)
+        XCTAssertGreaterThan(state.incomePerSecond, before)
+
+        // 최고 레벨에서 멈춘다
+        state.gold = .greatestFiniteMagnitude
+        state.buy(.autoTap, limit: 1000)
+        XCTAssertEqual(state.autoTapLevel, Balance.autoTapMaxLevel)
+        XCTAssertEqual(state.buy(.autoTap), 0)
+        XCTAssertFalse(state.cost(of: .autoTap).isFinite)
+        XCTAssertEqual(state.purchase(of: .autoTap, limit: 10).count, 0)
     }
 
     func testOfflineIncomeIsCapped() {
