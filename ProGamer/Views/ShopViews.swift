@@ -34,7 +34,7 @@ private struct BuyAmountBar: View {
 }
 
 /// 아이콘 타일
-private struct IconTile: View {
+struct IconTile: View {
     let art: String
     let tint: Color
 

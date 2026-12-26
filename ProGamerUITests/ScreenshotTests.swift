@@ -88,6 +88,10 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["popupButton"].exists, "승급 팝업이 뜨지 않음")
         shot("20-promotion")
         app.buttons["popupButton"].tap()
+        let trait = button("trait-1")
+        shot("22-traits")
+        trait.tap()
+        XCTAssertTrue(button("matchButton").isHittable)
         shot("21-team-room")
     }
 

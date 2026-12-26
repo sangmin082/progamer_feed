@@ -49,9 +49,13 @@ struct MainView: View {
             if let news = model.announcement {
                 PopupView(news: news) { model.announcement = nil }
                     .transition(.opacity)
+            } else if model.playback == nil, !model.state.offeredTraits.isEmpty {
+                TraitPicker(traits: model.state.offeredTraits) { model.chooseTrait($0) }
+                    .transition(.opacity)
             }
         }
         .animation(.snappy(duration: 0.2), value: model.announcement)
+        .animation(.snappy(duration: 0.2), value: model.state.traitOffer)
     }
 }
 

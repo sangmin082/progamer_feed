@@ -34,6 +34,19 @@ public struct MatchResult: Equatable, Sendable {
     public let championship: Bool
 }
 
+/// 특성 효과를 종류별로 곱해 둔 값 (모두 1에서 시작)
+struct TraitTotals {
+    var stats = Array(repeating: 1.0, count: Stat.allCases.count)
+    var power = 1.0
+    var tap = 1.0
+    var autoTap = 1.0
+    var salary = 1.0
+    var stream = 1.0
+    var prize = 1.0
+    var fans = 1.0
+    var trainingCost = 1.0
+}
+
 /// 게임의 모든 진행 상태. UI와 시계에 의존하지 않아 리눅스에서도 테스트할 수 있다.
 public struct GameState: Codable, Equatable, Sendable {
     public var started = false
@@ -50,6 +63,12 @@ public struct GameState: Codable, Equatable, Sendable {
     public var autoTapLevel = 0
     /// 광고 부스트가 남은 시간 (초)
     public var boostSeconds = 0.0
+    /// 이번 선수가 고른 특성 (`Trait.id`, 고른 순서)
+    public var traits: [String] = []
+    /// 골라야 할 특성 세 장. 비어 있으면 고를 것이 없다.
+    public var traitOffer: [String] = []
+    /// 종목(`Discipline.rawValue`)별 마스터리. 은퇴해도 남는다.
+    public var mastery: [String: Int] = [:]
     /// 지금 상대할 차례인 스테이지 (0부터)
     public var stage = 0
     /// 은퇴로 쌓은 명성
@@ -84,6 +103,9 @@ public struct GameState: Codable, Equatable, Sendable {
         tapLevel = max(0, value(.tapLevel, base.tapLevel))
         autoTapLevel = min(max(0, value(.autoTapLevel, base.autoTapLevel)), Balance.autoTapMaxLevel)
         boostSeconds = min(max(0, value(.boostSeconds, base.boostSeconds)), Balance.boostMaxSeconds)
+        traits = value(.traits, base.traits).filter { Trait.find($0) != nil }
+        traitOffer = value(.traitOffer, base.traitOffer).filter { Trait.find($0) != nil }
+        mastery = value(.mastery, base.mastery)
         stage = max(0, value(.stage, base.stage))
         legacy = value(.legacy, base.legacy)
         retirements = value(.retirements, base.retirements)
@@ -117,13 +139,82 @@ public struct GameState: Codable, Equatable, Sendable {
 
     /// 장비와 레벨 보너스를 반영한 능력치 값
     public func value(_ stat: Stat) -> Double {
-        Balance.statValue(level: level(stat)) * (1 + Balance.gearBonusPerLevel * Double(gearLevel(stat)))
+        value(stat, totals: traitTotals)
     }
 
-    public var powerMultiplier: Double { 1 + Balance.legacyPowerBonus * Double(legacy) }
+    private func value(_ stat: Stat, totals: TraitTotals) -> Double {
+        Balance.statValue(level: level(stat))
+            * (1 + Balance.gearBonusPerLevel * Double(gearLevel(stat)))
+            * totals.stats[stat.rawValue]
+    }
+
+    public var powerMultiplier: Double { powerMultiplier(totals: traitTotals) }
+
+    private func powerMultiplier(totals: TraitTotals) -> Double {
+        (1 + Balance.legacyPowerBonus * Double(legacy))
+            * totals.power
+            * (isAllRounder ? 1 + Balance.allRounderPowerBonus : 1)
+    }
+
+    // MARK: 특성과 마스터리
+
+    var traitTotals: TraitTotals {
+        var totals = TraitTotals()
+        for id in traits {
+            guard let trait = Trait.find(id) else { continue }
+            switch trait.effect {
+            case .stat(let stat, let value): totals.stats[stat.rawValue] *= 1 + value
+            case .power(let value): totals.power *= 1 + value
+            case .tap(let value): totals.tap *= 1 + value
+            case .autoTap(let value): totals.autoTap *= 1 + value
+            case .salary(let value): totals.salary *= 1 + value
+            case .stream(let value): totals.stream *= 1 + value
+            case .prize(let value): totals.prize *= 1 + value
+            case .fans(let value): totals.fans *= 1 + value
+            case .trainingDiscount(let value): totals.trainingCost *= 1 - value
+            }
+        }
+        return totals
+    }
+
+    /// 이번 선수가 고른 특성
+    public var chosenTraits: [Trait] { traits.compactMap(Trait.find) }
+
+    /// 지금 골라야 하는 특성 세 장 (없으면 빈 배열)
+    public var offeredTraits: [Trait] { traitOffer.compactMap(Trait.find) }
+
+    /// 고를 특성 세 장을 뽑아 둔다. 이미 뽑아 둔 것이 있으면 그대로 둔다.
+    public mutating func offerTraits() {
+        guard traitOffer.isEmpty else { return }
+        let seed = UInt64(retirements) &* 1_000_003 &+ UInt64(traits.count) &* 7919 &+ UInt64(stage) &* 31
+            &+ UInt64(Discipline.allCases.firstIndex(of: discipline) ?? 0)
+        traitOffer = Trait.offer(for: discipline, seed: seed).map(\.id)
+    }
+
+    /// 뽑아 둔 세 장 중 하나를 고른다.
+    @discardableResult
+    public mutating func chooseTrait(_ id: String) -> Bool {
+        guard traitOffer.contains(id) else { return false }
+        traits.append(id)
+        traitOffer = []
+        return true
+    }
+
+    public func mastery(of discipline: Discipline) -> Int { max(0, mastery[discipline.rawValue] ?? 0) }
+
+    private func masteryMultiplier(_ discipline: Discipline) -> Double {
+        1 + discipline.masteryBonusPerPoint * Double(mastery(of: discipline))
+    }
+
+    /// 네 종목을 모두 한 번 이상 은퇴까지 키웠는가
+    public var isAllRounder: Bool { Discipline.allCases.allSatisfy { mastery(of: $0) > 0 } }
+
+    /// 지금 은퇴하면 이번 종목에 쌓이는 마스터리
+    public var masteryGain: Int { canRetire ? max(1, stage / Balance.stagesPerTier - 1) : 0 }
 
     public var power: Double {
-        Stat.allCases.reduce(0.0) { $0 + discipline.weight($1) * value($1) } * powerMultiplier
+        let totals = traitTotals
+        return Stat.allCases.reduce(0.0) { $0 + discipline.weight($1) * value($1, totals: totals) } * powerMultiplier(totals: totals)
     }
 
     // MARK: 리그
@@ -192,10 +283,11 @@ public struct GameState: Codable, Equatable, Sendable {
 
     public var salaryPerSecond: Double {
         Balance.salary(stage: stage) * discipline.salaryBonus * goldMultiplier
+            * traitTotals.salary * masteryMultiplier(.moba)
     }
 
     public var streamPerSecond: Double {
-        Balance.streamIncome(level: streamLevel) * goldMultiplier
+        Balance.streamIncome(level: streamLevel) * goldMultiplier * traitTotals.stream
     }
 
     /// 가만히 있어도 들어오는 수입 (연봉 + 방송)
@@ -205,10 +297,11 @@ public struct GameState: Codable, Equatable, Sendable {
 
     public var tapGold: Double {
         (goldMultiplier + goldPerSecond * Balance.tapShare) * discipline.tapBonus * tapMultiplier
+            * traitTotals.tap * masteryMultiplier(.fps)
     }
 
     /// 초당 자동 탭 횟수
-    public var autoTapsPerSecond: Double { Balance.autoTapPerLevel * Double(autoTapLevel) }
+    public var autoTapsPerSecond: Double { Balance.autoTapPerLevel * Double(autoTapLevel) * traitTotals.autoTap }
 
     public var autoTapPerSecond: Double { autoTapsPerSecond * tapGold }
 
@@ -269,7 +362,7 @@ public struct GameState: Codable, Equatable, Sendable {
 
     public func cost(of upgrade: Upgrade) -> Double {
         switch upgrade {
-        case .stat(let stat): return Balance.statCost(level: level(stat))
+        case .stat(let stat): return Balance.statCost(level: level(stat)) * traitTotals.trainingCost
         case .gear(let stat): return Balance.gearCost(level: gearLevel(stat))
         case .stream: return Balance.streamCost(level: streamLevel)
         case .sponsor: return Balance.sponsorCost(level: sponsorLevel)
@@ -341,10 +434,13 @@ public struct GameState: Codable, Equatable, Sendable {
         // 져도 출전료와 응원은 조금 받는다
         let share = won ? 1.0 : 0.1
         let lastTierStart = (Tier.allCases.count - 1) * Balance.stagesPerTier
+        let totals = traitTotals
         return MatchResult(
             opponent: foe, sets: sets, lines: lines, won: won,
-            prize: Balance.prize(stage: stage) * discipline.prizeBonus * goldMultiplier * share,
-            fans: Balance.fans(stage: stage) * discipline.fanBonus * share,
+            prize: Balance.prize(stage: stage) * discipline.prizeBonus * goldMultiplier * share
+                * totals.prize * masteryMultiplier(.rts),
+            fans: Balance.fans(stage: stage) * discipline.fanBonus * share
+                * totals.fans * masteryMultiplier(.fighting),
             promoted: won && foe.isFinal && stage < lastTierStart,
             championship: won && foe.isFinal && stage >= lastTierStart
         )
@@ -362,6 +458,8 @@ public struct GameState: Codable, Equatable, Sendable {
         }
         earn(result.prize)
         fans += result.fans
+        // 리그를 우승할 때마다 특성 하나를 고른다
+        if result.promoted || result.championship { offerTraits() }
     }
 
     /// 현재 상대와 한 경기를 치르고 바로 반영한다.
@@ -392,6 +490,8 @@ public struct GameState: Codable, Equatable, Sendable {
         next.totalGold = totalGold
         next.lastSeen = lastSeen
         next.boostSeconds = boostSeconds
+        next.mastery = mastery
+        next.mastery[self.discipline.rawValue] = mastery(of: self.discipline) + masteryGain
         next.start(nickname: nickname, discipline: discipline)
         self = next
     }

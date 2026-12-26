@@ -5,6 +5,8 @@ struct StartView: View {
     let title: String
     let subtitle: String
     let buttonTitle: String
+    /// 종목별 마스터리 (은퇴 화면에서는 이번 은퇴로 오를 값까지 더해서 보여 준다)
+    var mastery: [Discipline: Int] = [:]
     var onCancel: (() -> Void)?
     let onStart: (String, Discipline) -> Void
 
@@ -54,7 +56,7 @@ struct StartView: View {
                             discipline = item
                             nameFocused = false
                         } label: {
-                            DisciplineRow(discipline: item, selected: item == discipline)
+                            DisciplineRow(discipline: item, selected: item == discipline, mastery: mastery[item] ?? 0)
                         }
                         .buttonStyle(ChunkyButtonStyle(fill: item == discipline ? Theme.yellow : Theme.cream, radius: 17, depth: item == discipline ? 4 : 3))
                         .accessibilityIdentifier("discipline-\(item.rawValue)")
@@ -104,6 +106,7 @@ struct StartView: View {
 private struct DisciplineRow: View {
     let discipline: Discipline
     let selected: Bool
+    var mastery = 0
 
     /// 비중이 큰 순서로 두 능력치
     private var keyStats: String {
@@ -125,7 +128,7 @@ private struct DisciplineRow: View {
                     Chip(text: keyStats, color: .white, size: 11)
                         .fixedSize()
                 }
-                Text(discipline.summary)
+                Text(mastery > 0 ? "마스터리 Lv.\(mastery) · \(discipline.masteryText(points: mastery)) (영구)" : discipline.summary)
                     .font(.label(13))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)

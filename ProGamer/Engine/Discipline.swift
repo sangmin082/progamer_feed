@@ -59,7 +59,7 @@ public enum Discipline: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .moba: return "팀워크와 전략이 핵심. 팀 연봉이 50% 많다."
         case .rts: return "혼자 싸우는 두뇌 싸움. 대회 상금이 2배."
-        case .fps: return "피지컬이 전부. 연습(탭) 수입이 50% 많다."
+        case .fps: return "피지컬이 전부. 연습(탭) 수입이 20% 많다."
         case .fighting: return "피지컬과 멘탈의 승부. 팬이 2배로 늘어난다."
         }
     }
@@ -79,7 +79,7 @@ public enum Discipline: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var salaryBonus: Double { self == .moba ? 1.5 : 1 }
     public var prizeBonus: Double { self == .rts ? 2 : 1 }
-    public var tapBonus: Double { self == .fps ? 1.5 : 1 }
+    public var tapBonus: Double { self == .fps ? 1.2 : 1 }
     public var fanBonus: Double { self == .fighting ? 2 : 1 }
 
     /// 한 세트를 부르는 말

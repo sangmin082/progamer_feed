@@ -110,6 +110,13 @@ final class GameModel {
         state.tapLevel = stage / 3
         state.autoTapLevel = min(stage / 4, Balance.autoTapMaxLevel)
         state.gearLevels = Array(repeating: stage / 6, count: Stat.allCases.count)
+        state.mastery = stage >= 18 ? ["fps": 2, "rts": 1] : [:]
+        // 지나온 리그 수만큼 특성을 골라 둔다
+        for index in 0..<min(stage / Balance.stagesPerTier, 9) {
+            state.offerTraits()
+            let offer = state.offeredTraits
+            if !offer.isEmpty { state.chooseTrait(offer[index % offer.count].id) }
+        }
         state.fans = Balance.fans(stage: stage) * 30
         // 다음 상대를 넉넉히 이길 만큼 훈련해 둔다
         var level = 1
@@ -184,7 +191,8 @@ final class GameModel {
         if sinceSave >= 5 { save() }
 
         sinceMatch += elapsed
-        if autoMatch, playback == nil, announcement == nil, sinceMatch >= 1.8, state.matchWinChance >= 0.4 {
+        if autoMatch, playback == nil, announcement == nil, state.traitOffer.isEmpty,
+           sinceMatch >= 1.8, state.matchWinChance >= 0.4 {
             startMatch()
         }
     }
@@ -223,7 +231,8 @@ final class GameModel {
     }
 
     func startMatch() {
-        guard playback == nil, state.started else { return }
+        // 특성을 고르기 전에는 다음 경기를 시작하지 않는다
+        guard playback == nil, state.started, state.traitOffer.isEmpty else { return }
         let result = state.simulateMatch(using: &rng)
         lastResult = nil
         stamp = nil
@@ -260,7 +269,7 @@ final class GameModel {
                 art: "icTrophy",
                 title: "월드 챔피언!",
                 message: "\(state.nickname) 선수가 세계 정상에 올랐습니다.\n통산 \(state.titles)번째 우승!\n다음 시즌 방어전이 기다립니다.",
-                button: "최고다!",
+                button: "특성 고르기",
                 confetti: true
             )
         } else if result.promoted {
@@ -268,10 +277,18 @@ final class GameModel {
                 art: "icStar",
                 title: "\(state.tier.name) 진출!",
                 message: "\(tierBefore.name) 우승!\n이제 \(state.tier.playerTitle)입니다.\n팀 연봉 초당 +\(state.salaryPerSecond.short) 골드",
+                button: "특성 고르기",
                 confetti: true
             )
         }
         if result.won { Haptics.success() } else { Haptics.failure() }
+        save()
+    }
+
+    /// 승급 특성 세 장 중 하나를 고른다
+    func chooseTrait(_ trait: Trait) {
+        guard state.chooseTrait(trait.id) else { return }
+        Haptics.success()
         save()
     }
 
