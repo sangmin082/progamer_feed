@@ -5,6 +5,7 @@ import SwiftUI
 struct SceneView: View {
     let background: String
     let mood: Mood
+    var look = CharacterLook()
     /// 값이 바뀔 때마다 손이 한 번 움직인다
     let beat: Int
 
@@ -19,12 +20,16 @@ struct SceneView: View {
             let k = geo.size.width / 390
             ZStack(alignment: .topLeading) {
                 layer(background, x: 0, y: 0, w: 390, h: 270, k: k)
-                layer(mood.art, x: 75, y: 14, w: 240, h: 240, k: k)
-                    .scaleEffect(x: 1, y: breathing ? 1.014 : 1, anchor: .bottom)
+                ZStack(alignment: .topLeading) {
+                    ForEach(characterLayers, id: \.self) { name in
+                        layer(name, x: 75, y: 14, w: 240, h: 240, k: k)
+                    }
+                }
+                .scaleEffect(x: 1, y: breathing ? 1.014 : 1, anchor: .bottom)
                 layer("desk", x: 0, y: 120, w: 390, h: 150, k: k)
                 layer("mouse", x: 254, y: 200, w: 30, h: 24, k: k)
-                layer("hand", x: 128, y: leftDown ? 184 : 178, w: 56, h: 44, k: k)
-                layer("hand", x: rightDown ? 246 : 240, y: 182, w: 56, h: 44, k: k)
+                layer(look.hand, x: 128, y: leftDown ? 184 : 178, w: 56, h: 44, k: k)
+                layer(look.hand, x: rightDown ? 246 : 240, y: 182, w: 56, h: 44, k: k)
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
@@ -38,6 +43,11 @@ struct SceneView: View {
             press(left: value % 2 == 0)
         }
         .accessibilityHidden(true)
+    }
+
+    /// 뒤에서 앞으로: 의자, 옷, 얼굴, 표정, 머리, 헤드셋, 액세서리
+    private var characterLayers: [String] {
+        [look.chair, look.outfit, "chHead", mood.art, look.hair, look.headset] + (look.accessory.map { [$0] } ?? [])
     }
 
     private func layer(_ name: String, x: CGFloat, y: CGFloat, w: CGFloat, h: CGFloat, k: CGFloat) -> some View {

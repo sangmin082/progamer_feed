@@ -70,6 +70,13 @@ final class ScreenshotTests: XCTestCase {
         // UI 테스트에서는 광고 없이 보상이 바로 들어온다
         button("boostButton").tap()
         shot("15-boost")
+        button("tab-꾸미기").tap()
+        shot("16-wardrobe")
+        button("gender-female").tap()
+        button("cosmetic-outfit-Pink").tap()
+        button("cosmetic-headset-Pink").tap()
+        shot("17-wardrobe-female")
+        button("gender-male").tap()
         button("tab-커리어").tap()
         shot("13-career")
         button("retireButton").tap()
@@ -104,8 +111,10 @@ final class ScreenshotTests: XCTestCase {
         for discipline in ["moba", "rts", "fps", "fighting"] {
             launch(["-uiTestStage", "20", "-uiTestDiscipline", discipline])
             button("matchButton").tap()
-            usleep(2_300_000)
-            shot("40-match-\(discipline)")
+            usleep(700_000)
+            shot("40-match-\(discipline)-a")
+            usleep(600_000)
+            shot("40-match-\(discipline)-b")
             app.terminate()
         }
     }

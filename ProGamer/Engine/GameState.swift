@@ -69,6 +69,11 @@ public struct GameState: Codable, Equatable, Sendable {
     public var traitOffer: [String] = []
     /// 종목(`Discipline.rawValue`)별 마스터리. 은퇴해도 남는다.
     public var mastery: [String: Int] = [:]
+    public var gender: Gender = .male
+    /// 산 꾸미기 아이템 (`Cosmetic.id`). 은퇴해도 남는다.
+    public var ownedCosmetics: [String] = []
+    /// 부위(`CosmeticSlot.rawValue`)별로 착용한 아이템
+    public var equippedCosmetics: [String: String] = [:]
     /// 지금 상대할 차례인 스테이지 (0부터)
     public var stage = 0
     /// 은퇴로 쌓은 명성
@@ -106,6 +111,9 @@ public struct GameState: Codable, Equatable, Sendable {
         traits = value(.traits, base.traits).filter { Trait.find($0) != nil }
         traitOffer = value(.traitOffer, base.traitOffer).filter { Trait.find($0) != nil }
         mastery = value(.mastery, base.mastery)
+        gender = value(.gender, base.gender)
+        ownedCosmetics = value(.ownedCosmetics, base.ownedCosmetics).filter { Cosmetic.find($0) != nil }
+        equippedCosmetics = value(.equippedCosmetics, base.equippedCosmetics)
         stage = max(0, value(.stage, base.stage))
         legacy = value(.legacy, base.legacy)
         retirements = value(.retirements, base.retirements)
@@ -491,6 +499,9 @@ public struct GameState: Codable, Equatable, Sendable {
         next.lastSeen = lastSeen
         next.boostSeconds = boostSeconds
         next.mastery = mastery
+        next.gender = gender
+        next.ownedCosmetics = ownedCosmetics
+        next.equippedCosmetics = equippedCosmetics
         next.mastery[self.discipline.rawValue] = mastery(of: self.discipline) + masteryGain
         next.start(nickname: nickname, discipline: discipline)
         self = next

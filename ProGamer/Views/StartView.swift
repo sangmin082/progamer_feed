@@ -10,6 +10,7 @@ struct StartView: View {
     var onCancel: (() -> Void)?
     let onStart: (String, Discipline) -> Void
 
+    @Environment(GameModel.self) private var model
     @State private var nickname = ""
     @State private var discipline: Discipline = .moba
     @FocusState private var nameFocused: Bool
@@ -27,6 +28,7 @@ struct StartView: View {
                 .padding(.top, 10)
 
                 hero
+                GenderPicker()
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("선수 닉네임")
@@ -94,7 +96,7 @@ struct StartView: View {
     /// 방에 앉아 있는 선수 그림
     private var hero: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return SceneView(background: "bgBedroom", mood: .idle, beat: 0)
+        return SceneView(background: "bgBedroom", mood: .idle, look: model.state.look, beat: 0)
             .clipShape(shape)
             .overlay { shape.strokeBorder(Theme.ink, lineWidth: 4) }
             .background { shape.fill(Theme.ink).offset(y: 5) }

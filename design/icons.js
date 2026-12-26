@@ -56,6 +56,7 @@ const I = {
     <path d="M14 24 h20 M14 32 h14" stroke-width="3.5"/>
     <path d="M12 44 q5 -8 9 0 t9 0 t8 -2" fill="none" stroke="#3B6BFF" stroke-width="3"/>
     <circle cx="46" cy="40" r="11" fill="${C.red}" stroke-width="3"/><path d="M41 40 l4 4 l7 -8" fill="none" stroke="#fff" stroke-width="3.5"/>`,
+  wardrobe: `<path d="M22 8 L8 18 L16 28 L20 25 V56 H44 V25 L48 28 L56 18 L42 8 Q32 18 22 8Z" fill="${C.cyan}"/><path d="M26 34 h12" fill="none" stroke="#fff" stroke-width="3.5"/>`,
   tap: `<path d="M8 30 H56 V50 Q56 58 48 58 H16 Q8 58 8 50Z" fill="${C.orange}"/>
     <path d="M12 14 Q12 8 18 8 H46 Q52 8 52 14 V38 Q52 44 46 44 H18 Q12 44 12 38Z" fill="${C.yellow}"/>
     <path d="M35 12 L24 28 H31 L29 40 L41 23 H33Z" fill="${C.cyan}" stroke-width="3"/>`,
