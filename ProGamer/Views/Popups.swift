@@ -82,7 +82,7 @@ struct TraitPicker: View {
 
     var body: some View {
         ZStack {
-            Theme.ink.opacity(0.78)
+            Theme.ink.opacity(0.93)
                 .ignoresSafeArea()
             VStack(spacing: 10) {
                 InkText("특성 선택", font: .display(30), color: Theme.yellow, width: 3)
