@@ -19,7 +19,7 @@ public enum Balance {
 
     // 상대
     public static let opponentBasePower = 13.0
-    public static let opponentGrowth = 1.18
+    public static let opponentGrowth = 1.19
     public static let finalPowerBonus = 1.25
     /// 세트 승률 곡선의 가파르기
     public static let winCurve = 3.0
@@ -60,6 +60,8 @@ public enum Balance {
     public static let retireMinStage = 12
     public static let legacyGoldBonus = 0.2
     public static let legacyPowerBonus = 0.1
+    /// 네 종목 모두 마스터리가 1 이상이면 받는 전투력 보너스
+    public static let allRounderPowerBonus = 0.15
     public static let offlineCapSeconds = 8.0 * 3600
 
     public static func milestoneMultiplier(level: Int) -> Double {

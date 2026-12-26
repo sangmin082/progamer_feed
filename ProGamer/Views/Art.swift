@@ -1,5 +1,33 @@
 import SwiftUI
 
+extension Trait {
+    /// 특성 카드에 쓰는 그림
+    var art: String {
+        switch effect {
+        case .stat(let stat, _): return stat.art
+        case .power: return "icPower"
+        case .tap: return "icTap"
+        case .autoTap: return "icAuto"
+        case .salary: return "icSalary"
+        case .stream: return "icStream"
+        case .prize: return "icTrophy"
+        case .fans: return "icFan"
+        case .trainingDiscount: return "icTabTraining"
+        }
+    }
+
+    var tint: Color {
+        switch effect {
+        case .stat(let stat, _): return stat.tint
+        case .power: return Color(hex: 0xBEEBFF)
+        case .tap, .prize: return Color(hex: 0xFFE9A8)
+        case .autoTap, .trainingDiscount: return Color(hex: 0xD6CCFF)
+        case .salary: return Color(hex: 0xC4F5DA)
+        case .stream, .fans: return Color(hex: 0xFFC9D6)
+        }
+    }
+}
+
 /// 엔진의 값과 직접 그린 그림을 잇는다.
 extension Stat {
     var art: String {

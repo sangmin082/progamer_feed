@@ -139,6 +139,82 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(state.gold, 500)
     }
 
+    func testPromotionOffersThreeTraitsAndChoosingAppliesOne() {
+        var state = newGame(.fps)
+        state.statLevels = Array(repeating: 400, count: Stat.allCases.count)
+        var rng = SeededRNG(seed: 5)
+        while state.stage < Balance.stagesPerTier { state.playMatch(using: &rng) }
+
+        let offer = state.offeredTraits
+        XCTAssertEqual(offer.count, 3)
+        XCTAssertEqual(Set(offer.map(\.id)).count, 3)
+        XCTAssertEqual(offer[0].discipline, .fps) // 첫 장은 종목 전용
+        XCTAssertTrue(offer.allSatisfy { $0.discipline == nil || $0.discipline == .fps })
+
+        // 다시 뽑아도 같은 세 장 (껐다 켜서 바꿀 수 없다)
+        var again = state
+        again.traitOffer = []
+        again.offerTraits()
+        XCTAssertEqual(again.traitOffer, state.traitOffer)
+
+        XCTAssertFalse(state.chooseTrait("없는특성"))
+        XCTAssertTrue(state.chooseTrait(offer[1].id))
+        XCTAssertEqual(state.chosenTraits, [offer[1]])
+        XCTAssertTrue(state.offeredTraits.isEmpty)
+        XCTAssertFalse(state.chooseTrait(offer[0].id))
+    }
+
+    func testTraitEffects() {
+        var state = newGame(.moba)
+        state.stage = 6
+        state.streamLevel = 5
+        state.autoTapLevel = 2
+        let before = state
+
+        func with(_ id: String) -> GameState {
+            var copy = before
+            copy.traits = [id]
+            return copy
+        }
+        XCTAssertEqual(with("shotcaller").value(.strategy), before.value(.strategy) * 1.2, accuracy: 1e-9)
+        XCTAssertEqual(with("shotcaller").value(.mental), before.value(.mental), accuracy: 1e-9)
+        XCTAssertEqual(with("steady").power, before.power * 1.08, accuracy: 1e-9)
+        XCTAssertEqual(with("negotiator").salaryPerSecond, before.salaryPerSecond * 1.3, accuracy: 1e-9)
+        XCTAssertEqual(with("streamer").streamPerSecond, before.streamPerSecond * 1.4, accuracy: 1e-9)
+        XCTAssertEqual(with("macro").autoTapsPerSecond, before.autoTapsPerSecond * 1.25, accuracy: 1e-9)
+        XCTAssertEqual(with("efficient").cost(of: .stat(.focus)), before.cost(of: .stat(.focus)) * 0.9, accuracy: 1e-9)
+        XCTAssertEqual(with("efficient").cost(of: .gear(.focus)), before.cost(of: .gear(.focus)), accuracy: 1e-9)
+
+        // 같은 특성을 두 번 고르면 곱으로 쌓인다
+        var twice = before
+        twice.traits = ["steady", "steady"]
+        XCTAssertEqual(twice.power, before.power * 1.08 * 1.08, accuracy: 1e-9)
+    }
+
+    func testRetirementBuildsMasteryForThatDiscipline() {
+        var state = newGame(.fps)
+        XCTAssertEqual(state.masteryGain, 0)
+        state.stage = 20 // 2부 리그 → 마스터리 2
+        state.traits = ["steady"]
+        XCTAssertEqual(state.masteryGain, 2)
+        state.retire(nickname: "다음", discipline: .moba)
+
+        XCTAssertEqual(state.mastery(of: .fps), 2)
+        XCTAssertEqual(state.mastery(of: .moba), 0)
+        XCTAssertTrue(state.traits.isEmpty) // 특성은 선수마다 새로
+        XCTAssertFalse(state.isAllRounder)
+
+        // FPS 마스터리는 어떤 종목 선수든 탭 수입을 올린다
+        var plain = state
+        plain.mastery = [:]
+        XCTAssertEqual(state.tapGold, plain.tapGold * 1.2, accuracy: 1e-9)
+
+        // 네 종목을 모두 은퇴까지 키우면 전투력 보너스
+        state.mastery = ["moba": 1, "rts": 1, "fps": 2, "fighting": 1]
+        XCTAssertTrue(state.isAllRounder)
+        XCTAssertEqual(state.power, plain.power * (1 + Balance.allRounderPowerBonus), accuracy: 1e-9)
+    }
+
     func testOfflineIncomeIsCapped() {
         var state = newGame()
         state.gold = 1e6

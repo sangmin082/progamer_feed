@@ -34,6 +34,12 @@ struct Bot {
         state.incomePerSecond + tapsPerSecond * state.tapGold
     }
 
+    private func gain(of trait: Trait) -> Double {
+        var copy = state
+        copy.chooseTrait(trait.id)
+        return copy.power - state.power
+    }
+
     mutating func shop() {
         while true {
             // 2분 안에 본전을 뽑는 수입 투자를 먼저 한다
@@ -59,6 +65,11 @@ struct Bot {
             shop()
             if Int(clock) % 5 == 0, state.matchWinChance >= 0.5 {
                 _ = state.playMatch(using: &rng)
+                // 특성은 전투력이 가장 많이 오르는 것으로, 차이가 없으면 첫 장
+                if !state.offeredTraits.isEmpty {
+                    let best = state.offeredTraits.max { gain(of: $0) < gain(of: $1) }!
+                    state.chooseTrait(gain(of: best) > 0 ? best.id : state.offeredTraits[0].id)
+                }
                 let tier = state.stage / Balance.stagesPerTier
                 if reached[tier] == nil { reached[tier] = clock }
             }
