@@ -160,6 +160,14 @@ struct InkText: View {
 }
 
 /// 잉크 바탕의 작은 딱지
+extension Double {
+    /// 남은 시간 "9:41"
+    var clock: String {
+        let total = Int(self.rounded(.up))
+        return "\(total / 60):" + String(format: "%02d", total % 60)
+    }
+}
+
 struct Chip: View {
     let text: String
     var color: Color = Theme.yellow

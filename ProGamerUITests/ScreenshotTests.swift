@@ -65,6 +65,9 @@ final class ScreenshotTests: XCTestCase {
         shot("11-gear")
         button("tab-수입").tap()
         shot("12-income")
+        // UI 테스트에서는 광고 없이 보상이 바로 들어온다
+        button("boostButton").tap()
+        shot("15-boost")
         button("tab-커리어").tap()
         shot("13-career")
         button("retireButton").tap()

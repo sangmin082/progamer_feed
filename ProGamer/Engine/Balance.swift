@@ -40,6 +40,12 @@ public enum Balance {
     public static let sponsorCostGrowth = 2.2
     /// 탭 한 번 = 초당 수입의 이 비율 + 1
     public static let tapShare = 0.25
+    /// 광고 부스트: 켜져 있는 동안 모든 골드 수입에 곱한다
+    public static let boostMultiplier = 2.0
+    /// 광고 한 번에 늘어나는 부스트 시간 (초)
+    public static let boostSecondsPerAd = 600.0
+    /// 부스트를 쌓아 둘 수 있는 최대 시간 (초)
+    public static let boostMaxSeconds = 1800.0
     /// 연습 강도: 레벨마다 탭 수입이 이만큼 는다
     public static let tapBonusPerLevel = 0.12
     public static let tapBaseCost = 60.0

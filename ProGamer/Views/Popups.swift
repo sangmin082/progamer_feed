@@ -5,6 +5,9 @@ struct PopupView: View {
     let news: Announcement
     let onClose: () -> Void
 
+    @Environment(GameModel.self) private var model
+    @Environment(AdsManager.self) private var ads
+
     @State private var shown = false
 
     var body: some View {
@@ -35,6 +38,24 @@ struct PopupView: View {
                 .buttonStyle(ChunkyButtonStyle(fill: Theme.yellow, radius: 16, line: 4))
                 .padding(.top, 6)
                 .accessibilityIdentifier("popupButton")
+                if let bonus = news.adBonus, ads.rewardedReady {
+                    Button {
+                        ads.showRewarded { earned in
+                            if earned { model.claimAdBonus(bonus) }
+                            onClose()
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            ArtIcon("icAd", size: 24)
+                            Text("광고 보고 2배 받기")
+                                .font(.display(17))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                    }
+                    .buttonStyle(ChunkyButtonStyle(fill: Theme.pink, text: .white, radius: 16, line: 4))
+                    .accessibilityIdentifier("popupAdButton")
+                }
             }
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 18)

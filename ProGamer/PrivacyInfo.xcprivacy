@@ -2,7 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- 추적·데이터 수집 없음. 모든 진행 상황은 기기 안에만 저장한다. -->
+	<!-- 앱 바이너리 자체는 추적·데이터 수집을 하지 않는다. 모든 진행 상황은 기기 안에만 저장한다.
+	     광고 관련 추적·수집 선언은 Google Mobile Ads SDK가 자체 매니페스트로 제공한다.
+	     (NSPrivacyTracking=true는 추적 도메인 목록이 필수라 앱 매니페스트에서 선언하면 안 됨 — ITMS-91064) -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyCollectedDataTypes</key>

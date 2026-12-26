@@ -180,6 +180,7 @@ struct IncomeList: View {
         let state = model.state
         VStack(spacing: 8) {
             BuyAmountBar(caption: "꺼 둬도 최대 8시간 쌓여요")
+            BoostRow()
             HStack(spacing: 10) {
                 IconTile(art: "icSalary", tint: Color(hex: 0xC4F5DA))
                 VStack(alignment: .leading, spacing: 3) {
@@ -253,5 +254,75 @@ struct IncomeList: View {
                     .foregroundStyle(Theme.faint.opacity(0.7))
             }
         }
+    }
+}
+
+/// 광고를 보면 일정 시간 모든 골드 수입이 2배
+private struct BoostRow: View {
+    @Environment(GameModel.self) private var model
+    @Environment(AdsManager.self) private var ads
+
+    var body: some View {
+        let state = model.state
+        let minutes = Int(Balance.boostSecondsPerAd / 60)
+        let available = ads.rewardedReady && state.canAddBoost
+        HStack(spacing: 10) {
+            IconTile(art: "icBoost", tint: Color(hex: 0xFFD0E0))
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text("골드 2배 부스트")
+                        .font(.display(16))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    if state.boostActive {
+                        Chip(text: state.boostSeconds.clock, color: Theme.pink, size: 11)
+                            .fixedSize()
+                    }
+                }
+                Text(state.boostActive ? "연봉·방송·탭·상금 모두 2배 적용 중" : "광고 한 편에 \(minutes)분간 모든 골드 2배")
+                    .font(.label(13))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            Spacer(minLength: 2)
+            Button {
+                ads.showRewarded { earned in
+                    if earned { model.addBoost() }
+                }
+            } label: {
+                VStack(spacing: 0) {
+                    if !state.canAddBoost {
+                        Text("가득 참")
+                            .font(.label(13))
+                    } else if !ads.rewardedReady {
+                        Text("광고 준비 중")
+                            .font(.label(12))
+                    } else {
+                        Text("광고 보기")
+                            .font(.label(12))
+                        Text("+\(minutes)분")
+                            .font(.display(14))
+                    }
+                }
+                .frame(width: 86, height: 40)
+            }
+            .buttonStyle(ChunkyButtonStyle(
+                fill: available ? Theme.pink : Color(hex: 0xD9D2F2),
+                text: available ? .white : Theme.muted.opacity(0.7),
+                radius: 13,
+                line: 3,
+                depth: 4
+            ))
+            .disabled(!available)
+            .accessibilityIdentifier("boostButton")
+            .accessibilityLabel("광고 보고 \(minutes)분간 골드 2배")
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.leading, 8)
+        .padding(.trailing, 9)
+        .padding(.top, 7)
+        .padding(.bottom, 5)
+        .panel(radius: 17, depth: 3)
     }
 }

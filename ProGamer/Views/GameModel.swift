@@ -22,6 +22,8 @@ struct Announcement: Identifiable, Equatable {
     let message: String
     var button = "좋아!"
     var confetti = false
+    /// 광고를 보면 한 번 더 받을 수 있는 골드 (방치 보상)
+    var adBonus: Double?
 }
 
 /// 경기 직후 장면 위에 찍히는 도장
@@ -133,7 +135,8 @@ final class GameModel {
                 art: "icCoin",
                 title: "다녀오셨어요!",
                 message: "자리를 비운 동안 연봉·방송·자동 연습으로\n\(earned.short) 골드를 벌었습니다.",
-                button: "받기"
+                button: "받기",
+                adBonus: earned
             )
         }
         lastTick = now
@@ -269,6 +272,20 @@ final class GameModel {
             )
         }
         if result.won { Haptics.success() } else { Haptics.failure() }
+        save()
+    }
+
+    /// 광고 보상: 일정 시간 모든 골드 수입 2배
+    func addBoost() {
+        state.addBoost()
+        Haptics.success()
+        save()
+    }
+
+    /// 광고 보상: 방치 보상을 한 번 더 받는다
+    func claimAdBonus(_ amount: Double) {
+        state.grant(gold: amount)
+        Haptics.success()
         save()
     }
 
