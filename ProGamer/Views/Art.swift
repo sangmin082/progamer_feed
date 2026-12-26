@@ -1,0 +1,101 @@
+import SwiftUI
+
+/// 엔진의 값과 직접 그린 그림을 잇는다.
+extension Stat {
+    var art: String {
+        switch self {
+        case .mechanics: return "icMechanics"
+        case .strategy: return "icStrategy"
+        case .mental: return "icMental"
+        case .teamwork: return "icTeamwork"
+        case .focus: return "icFocus"
+        }
+    }
+
+    var gearArt: String {
+        switch self {
+        case .mechanics: return "icGearMouse"
+        case .strategy: return "icGearNote"
+        case .mental: return "icGearChair"
+        case .teamwork: return "icGearHeadset"
+        case .focus: return "icGearMonitor"
+        }
+    }
+
+    /// 아이콘 타일의 바탕색
+    var tint: Color {
+        switch self {
+        case .mechanics: return Color(hex: 0xBEEBFF)
+        case .strategy: return Color(hex: 0xFFE9A8)
+        case .mental: return Color(hex: 0xFFC9D6)
+        case .teamwork: return Color(hex: 0xD6CCFF)
+        case .focus: return Color(hex: 0xC4F5DA)
+        }
+    }
+}
+
+extension Discipline {
+    var art: String {
+        switch self {
+        case .moba: return "icTeamwork"
+        case .rts: return "icStrategy"
+        case .fps: return "icFocus"
+        case .fighting: return "icFist"
+        }
+    }
+}
+
+extension Tier {
+    /// 리그가 오르면 방이 바뀐다
+    var backgroundArt: String {
+        switch self {
+        case .pcBang: return "bgPcBang"
+        case .amateur, .trainee: return "bgBedroom"
+        case .secondDivision, .firstDivision, .playoffs: return "bgTeamRoom"
+        case .international, .worlds: return "bgArena"
+        }
+    }
+}
+
+/// 캐릭터 표정
+enum Mood: Equatable {
+    case idle, focus, win, lose
+
+    var art: String {
+        switch self {
+        case .idle: return "charIdle"
+        case .focus: return "charFocus"
+        case .win: return "charWin"
+        case .lose: return "charLose"
+        }
+    }
+}
+
+extension Opponent {
+    /// 상대 팀 문장 색. 이름이 같으면 항상 같은 색이 나온다.
+    var crestColor: Color {
+        let palette = [Theme.red, Theme.violet, Theme.cyan, Theme.orange, Theme.mint, Theme.pink, Theme.yellow]
+        let sum = name.unicodeScalars.reduce(0) { ($0 + Int($1.value)) % 9973 }
+        return palette[sum % palette.count]
+    }
+}
+
+/// 상대 팀 문장
+struct CrestView: View {
+    let color: Color
+    var size: CGFloat = 46
+
+    var body: some View {
+        ZStack {
+            Image("icCrest")
+                .resizable()
+                .interpolation(.high)
+                .colorMultiply(color)
+            Image("icCrestMark")
+                .resizable()
+                .interpolation(.high)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}

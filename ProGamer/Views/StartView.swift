@@ -5,6 +5,7 @@ struct StartView: View {
     let title: String
     let subtitle: String
     let buttonTitle: String
+    var onCancel: (() -> Void)?
     let onStart: (String, Discipline) -> Void
 
     @State private var nickname = ""
@@ -13,45 +14,51 @@ struct StartView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
-                VStack(spacing: 8) {
-                    Image(systemName: "gamecontroller.fill")
-                        .font(.system(size: 52))
-                        .foregroundStyle(Theme.heroGradient)
-                    Text(title)
-                        .font(.largeTitle.bold())
+            VStack(spacing: 14) {
+                VStack(spacing: 6) {
+                    InkText(title, font: .display(36), color: Theme.yellow, width: 3)
                     Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.dim)
+                        .font(.label(15))
+                        .foregroundStyle(Theme.faint)
                         .multilineTextAlignment(.center)
                 }
-                .padding(.top, 28)
+                .padding(.top, 10)
 
-                VStack(alignment: .leading, spacing: 8) {
+                hero
+
+                VStack(alignment: .leading, spacing: 6) {
                     Text("선수 닉네임")
-                        .font(.footnote.bold())
-                        .foregroundStyle(Theme.dim)
-                    TextField("신인", text: $nickname)
+                        .font(.label(14))
+                        .foregroundStyle(Theme.faint)
+                    TextField("", text: $nickname, prompt: Text("신인").foregroundStyle(Theme.muted.opacity(0.6)))
+                        .font(.display(20))
+                        .foregroundStyle(Theme.ink)
+                        .tint(Theme.pink)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .submitLabel(.done)
                         .focused($nameFocused)
-                        .padding(12)
-                        .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal, 14)
+                        .frame(height: 48)
+                        .panel(radius: 15)
                         .accessibilityIdentifier("nicknameField")
+                        .accessibilityLabel("선수 닉네임")
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("종목")
-                        .font(.footnote.bold())
-                        .foregroundStyle(Theme.dim)
+                        .font(.label(14))
+                        .foregroundStyle(Theme.faint)
                     ForEach(Discipline.allCases) { item in
-                        DisciplineRow(discipline: item, selected: item == discipline)
-                            .onTapGesture {
-                                discipline = item
-                                nameFocused = false
-                            }
-                            .accessibilityIdentifier("discipline-\(item.rawValue)")
+                        Button {
+                            discipline = item
+                            nameFocused = false
+                        } label: {
+                            DisciplineRow(discipline: item, selected: item == discipline)
+                        }
+                        .buttonStyle(ChunkyButtonStyle(fill: item == discipline ? Theme.yellow : Theme.cream, radius: 17, depth: item == discipline ? 4 : 3))
+                        .accessibilityIdentifier("discipline-\(item.rawValue)")
+                        .accessibilityAddTraits(item == discipline ? .isSelected : [])
                     }
                 }
 
@@ -59,18 +66,38 @@ struct StartView: View {
                     onStart(nickname, discipline)
                 } label: {
                     Text(buttonTitle)
-                        .font(.headline)
+                        .font(.display(22))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(Theme.heroGradient, in: RoundedRectangle(cornerRadius: 14))
-                        .foregroundStyle(.black)
+                        .frame(height: 54)
                 }
+                .buttonStyle(ChunkyButtonStyle(fill: Theme.pink, text: .white, radius: 18, line: 4, depth: 5))
                 .accessibilityIdentifier("startButton")
+
+                if let onCancel {
+                    Button("계속 뛸게요", action: onCancel)
+                        .font(.label(16))
+                        .foregroundStyle(Theme.faint)
+                        .padding(.vertical, 4)
+                        .accessibilityIdentifier("cancelButton")
+                }
             }
-            .padding(20)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
+        .scrollIndicators(.hidden)
         .background(Theme.background.ignoresSafeArea())
+    }
+
+    /// 방에 앉아 있는 선수 그림
+    private var hero: some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return SceneView(background: "bgBedroom", mood: .idle, beat: 0)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(Theme.ink, lineWidth: 4) }
+            .background { shape.fill(Theme.ink).offset(y: 5) }
+            .padding(.bottom, 5)
+            .padding(.horizontal, 28)
     }
 }
 
@@ -88,30 +115,37 @@ private struct DisciplineRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: discipline.symbol)
-                .font(.title2)
-                .frame(width: 40)
-                .foregroundStyle(selected ? Theme.accent : Theme.dim)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(discipline.name)
-                    .font(.headline)
+        HStack(spacing: 10) {
+            ArtIcon(discipline.art, size: 40)
+                .frame(width: 46)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(discipline.name)
+                        .font(.display(17))
+                    Chip(text: keyStats, color: .white, size: 11)
+                        .fixedSize()
+                }
                 Text(discipline.summary)
-                    .font(.caption)
-                    .foregroundStyle(Theme.dim)
-                Text("핵심 능력치: \(keyStats)")
-                    .font(.caption2)
-                    .foregroundStyle(Theme.accent.opacity(0.9))
+                    .font(.label(13))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             Spacer(minLength: 0)
-            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(selected ? Theme.accent : Theme.dim)
+            ZStack {
+                Circle().fill(selected ? Theme.good : .white)
+                Circle().strokeBorder(Theme.ink, lineWidth: 3)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundStyle(.white)
+                }
+            }
+            .frame(width: 26, height: 26)
         }
-        .padding(12)
-        .background(selected ? Theme.cardRaised : Theme.card, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? Theme.accent : .clear, lineWidth: 1.5))
-        .contentShape(Rectangle())
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }

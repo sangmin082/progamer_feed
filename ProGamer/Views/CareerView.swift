@@ -6,68 +6,96 @@ struct CareerView: View {
 
     var body: some View {
         let state = model.state
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             VStack(spacing: 0) {
+                HStack(spacing: 8) {
+                    ArtIcon("icTrophy", size: 30)
+                    Text("선수 기록")
+                        .font(.display(18))
+                    Spacer()
+                    Chip(text: "\(state.retirements + 1)번째 선수", size: 12)
+                }
+                .padding(.bottom, 6)
                 record("통산 전적", "\(state.wins)승 \(state.losses)패")
                 record("월드 챔피언십 우승", "\(state.titles)회")
                 record("최고 기록", bestRecord(state.bestStage))
-                record("통산 수입", "\(state.totalGold.short) 골드")
-                record("키운 선수", "\(state.retirements + 1)명째")
+                record("통산 수입", "\(state.totalGold.short) 골드", last: true)
             }
-            .card()
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
+            .panel(radius: 18)
 
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Label("명성 \(state.legacy)", systemImage: "star.circle.fill")
-                        .font(.headline)
-                        .foregroundStyle(Theme.gold)
+                HStack(spacing: 8) {
+                    ArtIcon("icStar", size: 30)
+                    Text("명성 \(state.legacy)")
+                        .font(.display(18))
                     Spacer()
                     Text("수입 +\(Int(Balance.legacyGoldBonus * Double(state.legacy) * 100))% · 전투력 +\(Int(Balance.legacyPowerBonus * Double(state.legacy) * 100))%")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(Theme.dim)
+                        .font(.label(12))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
-                Text("은퇴하면 지금까지의 성적만큼 명성을 얻고, 새 선수는 그 명성만큼 더 빨리 성장합니다. 골드·능력치·장비는 처음으로 돌아갑니다.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.dim)
+                Text("은퇴하면 성적만큼 명성을 얻고, 다음 선수는 그만큼 더 빨리 큽니다. 골드·능력치·장비는 처음으로 돌아가요.")
+                    .font(.label(13))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button {
                     retiring = true
                 } label: {
                     Text(state.canRetire ? "은퇴하고 새 선수 키우기 (명성 +\(state.legacyGain))" : "아마추어 리그를 우승하면 은퇴할 수 있어요")
-                        .font(.subheadline.bold())
+                        .font(.display(15))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 8)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background(state.canRetire ? Theme.violet : Theme.cardRaised, in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(state.canRetire ? .white : Theme.dim)
+                        .frame(height: 44)
                 }
+                .buttonStyle(ChunkyButtonStyle(fill: Theme.pink, text: .white))
                 .disabled(!state.canRetire || model.playback != nil)
                 .accessibilityIdentifier("retireButton")
             }
-            .card()
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
             .padding(.bottom, 8)
+            .panel(radius: 18)
         }
-        .sheet(isPresented: $retiring) {
+        .fullScreenCover(isPresented: $retiring) {
             StartView(
                 title: "새 선수 영입",
-                subtitle: "\(state.nickname) 선수는 은퇴합니다 (명성 +\(state.legacyGain)).\n종목을 바꿔 다시 시작할 수 있어요.",
-                buttonTitle: "은퇴하고 새로 시작"
+                subtitle: "\(state.nickname) 선수는 은퇴합니다 (명성 +\(state.legacyGain))\n종목을 바꿔 다시 시작할 수 있어요",
+                buttonTitle: "은퇴하고 새로 시작",
+                onCancel: { retiring = false }
             ) { name, discipline in
                 model.retire(nickname: name, discipline: discipline)
                 retiring = false
             }
-            .preferredColorScheme(.dark)
         }
     }
 
-    private func record(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title)
-                .font(.subheadline)
-                .foregroundStyle(Theme.dim)
-            Spacer()
-            Text(value)
-                .font(.subheadline.bold().monospacedDigit())
+    private func record(_ title: String, _ value: String, last: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(title)
+                    .font(.label(14))
+                    .foregroundStyle(Theme.muted)
+                Spacer()
+                Text(value)
+                    .font(.display(15))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(.vertical, 6)
+            if !last {
+                Rectangle()
+                    .fill(Theme.ink.opacity(0.12))
+                    .frame(height: 1.5)
+            }
         }
-        .padding(.vertical, 5)
     }
 
     private func bestRecord(_ stage: Int) -> String {

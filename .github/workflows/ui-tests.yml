@@ -1,0 +1,91 @@
+name: UI tests
+
+# 시뮬레이터에서 앱을 실제로 눌러 보며 주요 흐름을 확인하고 스크린샷을 남긴다.
+# 스크린샷은 아티팩트로 올리고, 줄인 사본을 ci-screenshots 브랜치에도 덮어쓴다(맥 없이 화면을 확인하기 위함).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths:
+      - "ProGamer/**"
+      - "ProGamerUITests/**"
+      - "ProGamer.xcodeproj/**"
+      - ".github/workflows/ui-tests.yml"
+
+concurrency:
+  group: ui-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  ui-tests:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          phones = [d for runtime, ds in devices.items() if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")]
+          phones.sort(key=lambda d: ("Pro" in d["name"] or "Plus" in d["name"] or "Max" in d["name"], d["name"]))
+          print(phones[0]["udid"])
+          print(phones[0]["name"], file=sys.stderr)
+          ')
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Run UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project ProGamer.xcodeproj \
+            -scheme ProGamer \
+            -destination "id=$SIM_UDID" \
+            -resultBundlePath "$RUNNER_TEMP/ui.xcresult" \
+            | grep -E "Test Case|error:|failed|passed|\*\*"
+
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p raw screenshots
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ui.xcresult" --output-path raw || true
+          # manifest.json의 이름(01-start 등)으로 파일 이름을 바꾸고 너비 600으로 줄인다
+          python3 - <<'PY'
+          import json, os, subprocess
+          try:
+              manifest = json.load(open("raw/manifest.json"))
+          except Exception as e:
+              print("manifest 없음:", e); manifest = []
+          for test in manifest:
+              for a in test.get("attachments", []):
+                  name = a.get("suggestedHumanReadableName") or a["exportedFileName"]
+                  base = name.split("_")[0]
+                  src = os.path.join("raw", a["exportedFileName"])
+                  dst = os.path.join("screenshots", base + ".png")
+                  subprocess.run(["sips", "-Z", "1300", src, "--out", dst], check=False, stdout=subprocess.DEVNULL)
+          print(sorted(os.listdir("screenshots")))
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: warn
+
+      - name: Publish to ci-screenshots branch
+        if: always()
+        run: |
+          cd screenshots
+          ls | grep -q . || exit 0
+          git init -q -b ci-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "${{ github.sha }}" > COMMIT
+          git add -A
+          git commit -q -m "screenshots for ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots

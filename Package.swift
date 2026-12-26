@@ -13,7 +13,7 @@ let package = Package(
         .target(
             name: "ProGamerCore",
             path: "ProGamer",
-            exclude: ["App", "Views", "Assets.xcassets", "Info.plist", "PrivacyInfo.xcprivacy"],
+            exclude: ["App", "Views", "Fonts", "Assets.xcassets", "Info.plist", "PrivacyInfo.xcprivacy"],
             sources: ["Engine"]
         ),
         .testTarget(

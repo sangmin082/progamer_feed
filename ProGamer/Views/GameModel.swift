@@ -7,16 +7,27 @@ struct MatchPlayback: Equatable {
     /// 지금까지 공개한 세트 수
     var revealed = 0
 
-    var finished: Bool { revealed >= result.sets.count }
     var myScore: Int { result.sets.prefix(revealed).filter { $0 }.count }
     var theirScore: Int { result.sets.prefix(revealed).filter { !$0 }.count }
+    /// 가장 최근에 공개한 세트의 중계
+    var line: String? { revealed > 0 ? result.lines[revealed - 1] : nil }
+    var lineWon: Bool { revealed > 0 && result.sets[revealed - 1] }
 }
 
-/// 승급·우승 같은 큰 소식
+/// 승급·우승·방치 보상 같은 큰 소식 (화면 가운데 팝업)
 struct Announcement: Identifiable, Equatable {
     let id = UUID()
+    let art: String
     let title: String
     let message: String
+    var button = "좋아!"
+    var confetti = false
+}
+
+/// 경기 직후 장면 위에 찍히는 도장
+struct Stamp: Identifiable, Equatable {
+    let id = UUID()
+    let won: Bool
 }
 
 /// 구매 단위
@@ -40,31 +51,68 @@ final class GameModel {
 
     var state: GameState
     var playback: MatchPlayback?
-    /// 직전 경기 결과 (다음 경기 전까지 경기장에 남겨 둔다)
+    /// 직전 경기 결과 (다음 경기 전까지 경기 판에 남겨 둔다)
     var lastResult: MatchResult?
+    var stamp: Stamp?
     var announcement: Announcement?
-    /// 꺼 둔 동안 번 골드 (알림으로 보여 준 뒤 nil)
-    var offlineGold: Double?
     var buyAmount: BuyAmount = .one
     /// 승률이 충분하면 알아서 경기를 치른다
     var autoMatch: Bool
+    var mood: Mood = .idle
+    /// 손이 움직일 때마다 1씩 오른다 (탭, 경기 중 타자)
+    var beat = 0
 
     @ObservationIgnored private let defaults: UserDefaults
+    /// UI 테스트에서는 저장 데이터를 읽지도 쓰지도 않는다
+    @ObservationIgnored private let persistent: Bool
     @ObservationIgnored private var rng = SystemRandomNumberGenerator()
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var lastTick = Date()
     @ObservationIgnored private var sinceSave = 0.0
     @ObservationIgnored private var sinceMatch = 0.0
+    @ObservationIgnored private var moodUntil = Date.distantPast
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        if let data = defaults.data(forKey: Self.saveKey),
-           let saved = try? JSONDecoder().decode(GameState.self, from: data) {
-            state = saved
+        let testStage: Int? = defaults.object(forKey: "uiTestStage") != nil ? defaults.integer(forKey: "uiTestStage") : nil
+        let testing = defaults.bool(forKey: "uiTestFresh") || testStage != nil
+        persistent = !testing
+        if testing {
+            state = testStage.map { Self.sampleState(stage: $0) } ?? GameState()
+            autoMatch = false
         } else {
-            state = GameState()
+            if let data = defaults.data(forKey: Self.saveKey),
+               let saved = try? JSONDecoder().decode(GameState.self, from: data) {
+                state = saved
+            } else {
+                state = GameState()
+            }
+            autoMatch = defaults.bool(forKey: Self.autoKey)
         }
-        autoMatch = defaults.bool(forKey: Self.autoKey)
+    }
+
+    /// 스크린샷용: 해당 스테이지까지 키운 것처럼 보이는 상태
+    private static func sampleState(stage: Int) -> GameState {
+        var state = GameState()
+        state.start(nickname: "불꽃상민", discipline: .moba)
+        state.stage = stage
+        state.bestStage = stage
+        state.wins = stage + stage / 3
+        state.losses = stage / 3
+        state.legacy = stage / 10
+        state.streamLevel = stage
+        state.sponsorLevel = stage / 8
+        state.gearLevels = Array(repeating: stage / 6, count: Stat.allCases.count)
+        state.fans = Balance.fans(stage: stage) * 30
+        // 다음 상대를 넉넉히 이길 만큼 훈련해 둔다
+        var level = 1
+        while state.power < state.opponent.power * 1.7, level < 2000 {
+            level += 1
+            state.statLevels = Array(repeating: level, count: Stat.allCases.count)
+        }
+        state.gold = Balance.statCost(level: level) * 14
+        state.totalGold = state.gold * 40
+        return state
     }
 
     // MARK: 생명 주기
@@ -75,7 +123,14 @@ final class GameModel {
         let now = Date()
         let away = state.lastSeen.map { now.timeIntervalSince1970 - $0 } ?? 0
         let earned = state.collectOffline(now: now.timeIntervalSince1970)
-        if earned > 0, away >= 60 { offlineGold = earned }
+        if earned > 0, away >= 60, announcement == nil {
+            announcement = Announcement(
+                art: "icCoin",
+                title: "다녀오셨어요!",
+                message: "자리를 비운 동안 연봉과 방송 수입으로\n\(earned.short) 골드를 벌었습니다.",
+                button: "받기"
+            )
+        }
         lastTick = now
         loop = Task { [weak self] in
             while !Task.isCancelled {
@@ -101,17 +156,25 @@ final class GameModel {
         guard state.started else { return }
         state.advance(seconds: elapsed)
 
+        if playback != nil {
+            // 경기 중에는 손이 쉬지 않는다
+            beat += 1
+        } else if mood != .idle, now >= moodUntil {
+            mood = .idle
+        }
+
         sinceSave += elapsed
         if sinceSave >= 5 { save() }
 
         sinceMatch += elapsed
-        if autoMatch, playback == nil, announcement == nil, sinceMatch >= 1.5, state.matchWinChance >= 0.4 {
+        if autoMatch, playback == nil, announcement == nil, sinceMatch >= 1.8, state.matchWinChance >= 0.4 {
             startMatch()
         }
     }
 
     func save() {
         sinceSave = 0
+        guard persistent else { return }
         state.lastSeen = Date().timeIntervalSince1970
         defaults.set(autoMatch, forKey: Self.autoKey)
         if let data = try? JSONEncoder().encode(state) {
@@ -126,8 +189,14 @@ final class GameModel {
         save()
     }
 
+    /// 연습 한 번. 번 골드를 돌려준다.
     func tap() -> Double {
-        state.tap()
+        beat += 1
+        if playback == nil {
+            mood = .focus
+            moodUntil = Date().addingTimeInterval(0.7)
+        }
+        return state.tap()
     }
 
     func buy(_ upgrade: Upgrade) {
@@ -140,13 +209,15 @@ final class GameModel {
         guard playback == nil, state.started else { return }
         let result = state.simulateMatch(using: &rng)
         lastResult = nil
+        stamp = nil
+        mood = .focus
         playback = MatchPlayback(result: result)
         Task { [weak self] in
             for _ in result.sets {
-                try? await Task.sleep(for: .milliseconds(700))
+                try? await Task.sleep(for: .milliseconds(800))
                 self?.playback?.revealed += 1
             }
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await Task.sleep(for: .milliseconds(600))
             self?.finishMatch(result)
         }
     }
@@ -157,15 +228,30 @@ final class GameModel {
         playback = nil
         lastResult = result
         sinceMatch = 0
+        mood = result.won ? .win : .lose
+        moodUntil = Date().addingTimeInterval(2.2)
+
+        let newStamp = Stamp(won: result.won)
+        stamp = newStamp
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(1500))
+            if self?.stamp == newStamp { self?.stamp = nil }
+        }
+
         if result.championship {
             announcement = Announcement(
+                art: "icTrophy",
                 title: "월드 챔피언!",
-                message: "\(state.nickname) 선수가 세계 정상에 올랐습니다. 통산 \(state.titles)번째 우승! 다음 시즌 방어전이 기다립니다."
+                message: "\(state.nickname) 선수가 세계 정상에 올랐습니다.\n통산 \(state.titles)번째 우승!\n다음 시즌 방어전이 기다립니다.",
+                button: "최고다!",
+                confetti: true
             )
         } else if result.promoted {
             announcement = Announcement(
+                art: "icStar",
                 title: "\(state.tier.name) 진출!",
-                message: "\(tierBefore.name) 우승! 이제 \(state.tier.playerTitle)입니다. 팀 연봉이 초당 \(state.salaryPerSecond.short) 골드로 올랐습니다."
+                message: "\(tierBefore.name) 우승!\n이제 \(state.tier.playerTitle)입니다.\n팀 연봉 초당 +\(state.salaryPerSecond.short) 골드",
+                confetti: true
             )
         }
         if result.won { Haptics.success() } else { Haptics.failure() }
@@ -176,6 +262,8 @@ final class GameModel {
         guard state.canRetire, playback == nil else { return }
         state.retire(nickname: nickname, discipline: discipline)
         lastResult = nil
+        stamp = nil
+        mood = .idle
         save()
     }
 }

@@ -38,25 +38,6 @@ public enum Stat: Int, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    public var symbol: String {
-        switch self {
-        case .mechanics: return "hand.tap.fill"
-        case .strategy: return "brain.head.profile"
-        case .mental: return "heart.fill"
-        case .teamwork: return "person.3.fill"
-        case .focus: return "scope"
-        }
-    }
-
-    public var gearSymbol: String {
-        switch self {
-        case .mechanics: return "computermouse.fill"
-        case .strategy: return "book.closed.fill"
-        case .mental: return "chair.fill"
-        case .teamwork: return "headphones"
-        case .focus: return "display"
-        }
-    }
 }
 
 /// 선수가 뛰는 종목. 모두 가상의 종목이며, 종목마다 중요한 능력치와 수입 특성이 다르다.
@@ -71,15 +52,6 @@ public enum Discipline: String, Codable, CaseIterable, Identifiable, Sendable {
         case .rts: return "1대1 실시간 전략"
         case .fps: return "택티컬 FPS"
         case .fighting: return "대전 격투"
-        }
-    }
-
-    public var symbol: String {
-        switch self {
-        case .moba: return "shield.lefthalf.filled"
-        case .rts: return "map.fill"
-        case .fps: return "scope"
-        case .fighting: return "figure.boxing"
         }
     }
 

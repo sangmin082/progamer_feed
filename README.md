@@ -17,8 +17,11 @@
 |---|---|
 | `ProGamer/Engine` | 게임 규칙 전부 (UI·시계 무의존 순수 Swift). `Balance.swift`에 성장 곡선 수치가 모여 있습니다 |
 | `ProGamer/Views`, `ProGamer/App` | SwiftUI 화면과 `GameModel`(시계, 저장, 경기 재생) |
+| `ProGamer/Assets.xcassets/Art` | 직접 그린 캐릭터·방 배경·아이콘 (PNG). 원본은 `design/`의 SVG 코드이고 `node design/export.js ProGamer/Assets.xcassets/Art`로 다시 뽑습니다 |
+| `ProGamer/Fonts` | Black Han Sans, Do Hyeon (SIL OFL 1.1, 라이선스 동봉) |
+| `ProGamerUITests` | 시뮬레이터에서 주요 화면을 눌러 보며 스크린샷을 남기는 테스트 |
 | `Tests/ProGamerCoreTests` | 엔진 테스트와, 봇이 직접 플레이해 성장 속도를 확인하는 시뮬레이션 |
-| `.github/workflows` | `iOS`(테스트 + 서명 없는 빌드), `TestFlight`(업로드) |
+| `.github/workflows` | `iOS`(테스트 + 서명 없는 빌드), `UI tests`(스크린샷), `TestFlight`(업로드) |
 
 ## 개발
 
