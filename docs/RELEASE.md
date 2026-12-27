@@ -6,6 +6,9 @@
 |---|---|---|
 | `iOS` | main·claude/** 푸시와 PR | 엔진 테스트, 서명 없는 앱 빌드 (시크릿 필요 없음) |
 | `TestFlight` | Actions 탭에서 Run workflow, 또는 `v*` 태그 푸시 | 번들 ID 등록, 빌드 번호 결정, match 서명, 빌드, 업로드 |
+| `App Store Connect` | Actions 탭에서 Run workflow | 스토어 정보·버전·빌드 연결(`apply`), 심사 제출(`submit`). `docs/APP_STORE.md` 참고 |
+| `Store screenshots` | Actions 탭에서 Run workflow | 6.9" 스토어 스크린샷을 찍고, 버전을 적으면 올리기까지 |
+| `Pages` | `docs/*.html`이 바뀐 main 푸시 | 지원·개인정보 페이지를 gh-pages로 게시 |
 | `TestFlight testers` | Actions 탭에서 Run workflow (앱마다 한 번) | 내부 테스터 그룹을 만들고 계정 소유자·관리자를 추가 |
 
 서명은 다른 앱들과 같은 **fastlane match** 저장소(`sangmin082/ios-certificates`)를 씁니다.

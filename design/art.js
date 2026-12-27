@@ -27,7 +27,7 @@ const FACES = {
 // 캐릭터는 층으로 나눠 그린다: 의자 → 옷 → 얼굴 → 표정 → 머리 → 헤드셋 → 액세서리
 const shade = { Cyan: '#22B8E0', Pink: '#E03A77', Mint: '#3CC27D' };
 const CHAIRS = {
-  Violet: [C.violet, C.deep, C.yellow], Pink: [C.pink, C.deep, C.yellow], Red: [C.red, '#3A1420', '#fff'],
+  Violet: [C.violet, '#B9A8FF', C.yellow], Pink: [C.pink, '#FFB3CC', C.yellow], Red: [C.red, '#3A1420', '#fff'],
   Black: ['#2B2F45', '#14162A', C.cyan], Throne: [C.yellow, '#8E2A4A', '#fff'],
 };
 function chair(id) {
