@@ -454,8 +454,8 @@ def ensure_version(app_id, version_string):
 
 def ensure_copyright(version_id, copyright_text):
     version = call("GET", f"/v1/appStoreVersions/{version_id}")["data"]
-    if version["attributes"].get("copyright"):
-        return "이미 있어 그대로 둠"
+    if version["attributes"].get("copyright") == copyright_text:
+        return "그대로"
     call("PATCH", f"/v1/appStoreVersions/{version_id}", body={"data": {
         "type": "appStoreVersions", "id": version_id, "attributes": {"copyright": copyright_text},
     }})
