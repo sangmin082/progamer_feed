@@ -255,7 +255,7 @@ def inspect(app, version_string):
 
     print("\n== 가격 / 판매 국가")
     try:
-        prices = call("GET", f"/v1/apps/{app_id}/appPriceSchedule/manualPrices", {"include": "appPricePoint", "limit": 5})
+        prices = call("GET", f"/v1/appPriceSchedules/{app_id}/manualPrices", {"include": "appPricePoint", "limit": 5})
         points = [i["attributes"].get("customerPrice") for i in prices.get("included", [])]
         print(f"  가격: {points or '정해지지 않음'}")
     except ApiError as e:
@@ -338,8 +338,10 @@ AGE_RATING = {
     "gunsOrOtherWeapons": "INFREQUENT_OR_MILD",
 }
 AGE_BOOLEANS = {"gambling", "unrestrictedWebAccess", "lootBox", "healthOrWellnessTopics", "messagingAndChat",
-                "parentalControls", "ageAssurance", "userGeneratedContent", "socialMediaFeatures", "seventeenPlus"}
-AGE_SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl"}
+                "parentalControls", "ageAssurance", "userGeneratedContent", "socialMedia", "socialMediaAgeRestricted",
+                "sharedLocation", "datingAndRelationships"}
+AGE_SKIP = {"kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl",
+            "gracRatingClassificationNumber"}
 
 
 def ensure_age_rating(app_id):
@@ -355,15 +357,25 @@ def ensure_age_rating(app_id):
             attrs[key] = want
     if not attrs:
         return "그대로"
-    call("PATCH", f"/v1/ageRatingDeclarations/{decl['id']}", body={"data": {
-        "type": "ageRatingDeclarations", "id": decl["id"], "attributes": attrs,
-    }})
-    return f"{len(attrs)}개 항목 채움 (광고 예, 만화풍 폭력·무기 드물게)"
+    # 항목마다 예/아니요인지 단계(없음·드물게·자주)인지 문서와 다를 수 있어, 거절된 항목은 형식을 바꿔 다시 보낸다
+    for _ in range(12):
+        try:
+            call("PATCH", f"/v1/ageRatingDeclarations/{decl['id']}", body={"data": {
+                "type": "ageRatingDeclarations", "id": decl["id"], "attributes": attrs,
+            }})
+            return f"{len(attrs)}개 항목 채움 (광고 예, 만화풍 폭력·무기 드물게)"
+        except ApiError as e:
+            bad = [k for k in set(re.findall(r"/data/attributes/(\w+)", str(e))) if k in attrs and k not in AGE_RATING]
+            if not bad:
+                raise
+            for key in bad:
+                attrs[key] = "NONE" if attrs[key] is False else False
+    raise ApiError("연령 등급 항목 형식을 맞추지 못했습니다")
 
 
 def ensure_free_price(app_id):
     try:
-        prices = call("GET", f"/v1/apps/{app_id}/appPriceSchedule/manualPrices", {"limit": 5}).get("data", [])
+        prices = call("GET", f"/v1/appPriceSchedules/{app_id}/manualPrices", {"limit": 5}).get("data", [])
     except ApiError:
         prices = []
     if prices:
