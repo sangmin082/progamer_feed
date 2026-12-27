@@ -54,32 +54,32 @@ function chair(id) {
 const OUTFITS = { Cyan: C.cyan, Pink: C.pink, Mint: C.mint, Jersey: C.violet, Suit: '#2B2F45', Gold: C.yellow };
 function outfit(id) {
   const c = OUTFITS[id], d = dark[id];
-  const torso = `<path d="M44 240 Q44 198 70 185 Q92 175 104 172 H136 Q148 175 170 185 Q196 198 196 240 Z" fill="${c}"/>
-    <path d="M44 240 Q44 198 70 185 Q60 210 64 240Z M196 240 Q196 198 170 185 Q180 210 176 240Z" fill="${d}" ${NS}/>
-    <path d="M68 196 Q62 216 64 240 M172 196 Q178 216 176 240" fill="none" stroke-width="3"/>`;
+  const torso = `<path d="M44 254 Q44 198 70 185 Q92 175 104 172 H136 Q148 175 170 185 Q196 198 196 254 Z" fill="${c}"/>
+    <path d="M44 254 Q44 198 70 185 Q60 210 64 254Z M196 254 Q196 198 170 185 Q180 210 176 254Z" fill="${d}" ${NS}/>
+    <path d="M68 196 Q62 216 64 254 M172 196 Q178 216 176 254" fill="none" stroke-width="3"/>`;
   const neck = `<path d="M107 140 V172 Q120 184 133 172 V140 Z" fill="${C.skinShade}"/>`;
-  if (id === 'Jersey') return G(`${torso}${neck}
+  if (id === 'Jersey') return G(`<g transform="translate(0 -13)">${torso}${neck}
     <path d="M100 170 L120 198 L140 170 L147 174 L120 210 L93 174 Z" fill="${C.yellow}"/>
     <path d="M56 204 L84 182 M184 204 L156 182" stroke="${C.yellow}" stroke-width="7" fill="none"/>
     <rect x="132" y="204" width="26" height="13" rx="4" fill="#fff" stroke-width="2.5"/><path d="M137 211 h16" stroke="${C.pink}" stroke-width="3" fill="none"/>
-    <text x="96" y="236" text-anchor="middle" font-family="BHS" font-size="28" fill="#fff" stroke-width="2.5" paint-order="stroke">7</text>`);
-  if (id === 'Suit') return G(`${torso}${neck}
+    <text x="96" y="236" text-anchor="middle" font-family="BHS" font-size="28" fill="#fff" stroke-width="2.5" paint-order="stroke">7</text></g>`);
+  if (id === 'Suit') return G(`<g transform="translate(0 -13)">${torso}${neck}
     <path d="M98 170 L120 208 L142 170 Z" fill="#fff"/>
     <path d="M100 166 L96 178 L112 190 L120 178 Z M140 166 L144 178 L128 190 L120 178 Z" fill="#fff"/>
-    <path d="M94 172 L80 196 L110 218 L118 240 H88 Q70 214 82 180 Z M146 172 L160 196 L130 218 L122 240 H152 Q170 214 158 180 Z" fill="#3A3F5C"/>
+    <path d="M94 172 L80 196 L110 218 L118 254 H88 Q70 214 82 180 Z M146 172 L160 196 L130 218 L122 254 H152 Q170 214 158 180 Z" fill="#3A3F5C"/>
     <path d="M114 182 h12 l-2 9 l5 30 l-9 12 l-9 -12 l5 -30 Z" fill="${C.red}" stroke-width="3"/>
-    <path d="M150 212 h14" stroke="#fff" stroke-width="4" fill="none"/>`);
-  if (id === 'Gold') return G(`${torso}${neck}
+    <path d="M150 212 h14" stroke="#fff" stroke-width="4" fill="none"/></g>`);
+  if (id === 'Gold') return G(`<g transform="translate(0 -13)">${torso}${neck}
     <path d="M100 170 L120 204 L140 170 Z" fill="${C.deep}"/>
     <path d="M96 168 Q90 176 96 186 L118 212 L122 204 L104 170 Z M144 168 Q150 176 144 186 L122 212 L118 204 L136 170 Z" fill="#fff"/>
-    <path d="M120 208 V240" stroke-width="3" fill="none"/><rect x="116" y="212" width="8" height="10" rx="2" fill="#fff" stroke-width="2.5"/>
-    <path d="M74 206 l3 7 l7 1 l-5 5 l1 7 l-6 -4 l-6 4 l1 -7 l-5 -5 l7 -1Z M166 206 l3 7 l7 1 l-5 5 l1 7 l-6 -4 l-6 4 l1 -7 l-5 -5 l7 -1Z" fill="#fff" stroke-width="2.5"/>`);
+    <path d="M120 208 V254" stroke-width="3" fill="none"/><rect x="116" y="212" width="8" height="10" rx="2" fill="#fff" stroke-width="2.5"/>
+    <path d="M74 206 l3 7 l7 1 l-5 5 l1 7 l-6 -4 l-6 4 l1 -7 l-5 -5 l7 -1Z M166 206 l3 7 l7 1 l-5 5 l1 7 l-6 -4 l-6 4 l1 -7 l-5 -5 l7 -1Z" fill="#fff" stroke-width="2.5"/></g>`);
   // 후드티: 목 뒤로 넘긴 후드, 끈, 주머니
-  return G(`<path d="M86 184 Q78 146 104 142 H136 Q162 146 154 184 Z" fill="${d}"/>${torso}${neck}
+  return G(`<g transform="translate(0 -13)"><path d="M86 184 Q78 146 104 142 H136 Q162 146 154 184 Z" fill="${d}"/>${torso}${neck}
     <path d="M96 170 Q120 200 144 170 L152 178 Q120 214 88 178 Z" fill="${d}"/>
     <path d="M108 196 v20 M132 196 v20" stroke-width="3" fill="none"/>
     <rect x="104.5" y="215" width="7" height="10" rx="3" fill="${C.cream}" stroke-width="2.5"/><rect x="128.5" y="215" width="7" height="10" rx="3" fill="${C.cream}" stroke-width="2.5"/>
-    <path d="M90 240 Q92 226 102 224 H138 Q148 226 150 240" fill="none" stroke-width="3"/>`);
+    <path d="M90 254 Q92 226 102 224 H138 Q148 226 150 254" fill="none" stroke-width="3"/></g>`);
 }
 const head = () => G(`
   <ellipse cx="78" cy="110" rx="7" ry="9" fill="${C.skin}"/><ellipse cx="162" cy="110" rx="7" ry="9" fill="${C.skin}"/>
