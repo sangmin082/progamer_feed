@@ -119,14 +119,34 @@ PC방 대회, 아마추어 리그, 연습생 선발전, 2부 리그, 1부 리그
 ### 앱 심사 정보 › 메모
 
 ```
-계정이나 로그인이 없는 1인용 오프라인 게임입니다. 데모 계정이 필요 없습니다.
+No account, login or demo credentials are needed. A screen recording from a physical iPhone is attached to our reply in App Store Connect.
 
-- 첫 화면에서 닉네임과 종목을 고르고 "선수 생활 시작"을 누르면 바로 시작합니다.
-- 화면 가운데 선수의 방을 탭하면 골드를 얻고, "도전!"을 누르면 경기가 재생됩니다.
-- 인앱 결제는 없습니다.
-- 광고는 Google AdMob을 씁니다. 하단 배너, 경기 몇 판마다 나오는 전면 광고, 사용자가 버튼을 눌러 보는 보상형 광고(수입 탭의 "골드 2배", 방치 보상 2배)가 있습니다.
-- 처음 실행할 때 광고 맞춤 설정을 위한 추적 허용(ATT) 질문이 나옵니다. 허용하지 않아도 게임은 똑같이 동작합니다.
-- 경기 화면의 지도·캐릭터·그림은 모두 직접 그린 것이고, 실제 게임이나 선수·팀의 이름과 이미지는 쓰지 않습니다.
+1. Purpose and audience
+"프로게이머 키우기" (Raise a Pro Gamer) is a single-player, offline idle/clicker game. The player raises a fictional esports player from a local PC-cafe tournament to the world championship. It is a casual entertainment game for general audiences who enjoy idle growth games. It is not a business, enterprise or utility app.
+
+2. How to use the main features
+- Launch the app, optionally type a nickname, choose male/female and one of four fictional game genres, then tap "선수 생활 시작" (Start career).
+- Tap the room picture in the middle to practice and earn gold. Gold also accumulates automatically, including while the app is closed.
+- Tabs under the match panel: "훈련" (training: raise five stats), "장비" (gear), "수입" (income upgrades), "꾸미기" (cosmetics bought with in-game gold), "커리어" (career record and retirement).
+- Tap "도전!" (Challenge) to play a match. The match is simulated from the player's power and shown as a short animated broadcast. Winning league finals promotes the player and offers a choice of one of three traits.
+- After reaching a later league the player can retire in the "커리어" tab and start a new player with permanent bonuses.
+
+3. External services
+- Google AdMob (Google Mobile Ads SDK) for banner, interstitial and rewarded ads. This is the only third-party service.
+- Apple App Tracking Transparency prompt is shown on first launch for ad personalization. The game works the same if tracking is declined.
+- No backend server, no analytics SDK, no authentication service, no payment processor, no AI service. All game data is stored only on the device.
+
+4. Regional differences
+None. The app works the same in every region. The interface is in Korean only.
+
+5. Regulated industry / third-party material
+Not applicable. All artwork, maps, characters and names were drawn and written by us. The app does not use the names, logos, characters or images of any real game, team, player or tournament.
+
+6. In-App Purchase
+None. The app has no In-App Purchase and nothing can be bought with real money. Every item is bought with in-game gold earned by playing. Rewarded ads are optional and give in-game bonuses only (double gold income for a limited time, or doubling the offline reward).
+
+7. Accounts and user-generated content
+The app has no account registration, login or account deletion, and no user-generated content, chat or sharing. The nickname is stored only on the device and is never transmitted.
 ```
 
 ## 출시 순서
